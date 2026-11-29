@@ -5,8 +5,13 @@ from orchestration.contracts.plan_node import PlanNode
 from orchestration.contracts.step_result import StepResult
 from orchestration.contracts.task_state import TaskState
 
+from routing.query_only_routing import make_query_only_route_decision
+from routing.route_decision import RouteDecision
 from routing.routing_rules import make_route_decision
 from routing.route_executor import execute_route
+
+
+QUERY_ONLY_MODE = "query_only"
 
 
 def get_task_category(node: PlanNode) -> str:
@@ -36,19 +41,46 @@ def get_risk_level(node: PlanNode) -> str:
     return "low"
 
 
+def uses_query_only_routing(node: PlanNode) -> bool:
+    """True when the node asks for text-only routing instead of explicit labels."""
+    return node.params.get("routing_mode") == QUERY_ONLY_MODE
+
+
+def get_query_text(node: PlanNode) -> str:
+    """Raw text fed to the query-only policy (question first, instruction fallback)."""
+    question = node.params.get("question")
+
+    if isinstance(question, str) and question.strip():
+        return question
+
+    return node.instruction
+
+
+def make_decision(node: PlanNode) -> RouteDecision:
+    """Choose the routing policy for a node.
+
+    Query-only nodes are analyzed from their raw text; every other node keeps
+    the caller-supplied category/risk behavior.
+    """
+    if uses_query_only_routing(node):
+        return make_query_only_route_decision(
+            task_id=node.node_id,
+            text=get_query_text(node),
+        )
+
+    return make_route_decision(
+        task_id=node.node_id,
+        task_category=get_task_category(node),
+        risk_level=get_risk_level(node),
+    )
+
+
 async def model_node_runner(
     node: PlanNode,
     state: TaskState
 ) -> StepResult:
 
-    task_category = get_task_category(node)
-    risk_level = get_risk_level(node)
-
-    decision = make_route_decision(
-        task_id=node.node_id,
-        task_category=task_category,
-        risk_level=risk_level
-    )
+    decision = make_decision(node)
 
     previous_results = {
         dep: state.results[dep].output
@@ -88,6 +120,11 @@ Return a clear result for this task.
             "output_tokens": response.output_tokens,
             "total_tokens": response.total_tokens,
             "latency_ms": response.latency_ms,
-            "cost_usd": response.cost_usd
+            "cost_usd": response.cost_usd,
+            "routing_mode": QUERY_ONLY_MODE if uses_query_only_routing(node) else "rule_based",
+            "selected_model": decision.selected_model,
+            "requires_verification": decision.requires_verification,
+            "requires_human_approval": decision.requires_human_approval,
+            "routing_reason": decision.reason,
         }
     )

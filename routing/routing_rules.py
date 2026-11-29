@@ -9,6 +9,7 @@ VALID_CATEGORIES = {
     "risk_assessment",
     "verification",
     "recovery",
+    "query",
 }
 
 VALID_RISK_LEVELS = {

@@ -7,7 +7,11 @@ from typing import Optional
 
 import yaml
 from dotenv import load_dotenv
-from litellm import completion
+
+try:
+    from litellm import completion
+except ImportError:  # model calls still require LiteLLM; routing tests do not
+    completion = None
 
 MAX_RETRIES = 2
 INITIAL_BACKOFF_SECONDS = 1
@@ -75,6 +79,12 @@ def call_model(
         )
 
     model_name = MODEL_CONFIG["models"][model_alias]["model"]
+
+    if completion is None:
+        raise RuntimeError(
+            "LiteLLM is required for model calls. "
+            "Install the dependencies listed in requirements.txt."
+        )
 
     # Prepare the conversation
     messages = [
