@@ -75,3 +75,8 @@ def make_plan(name: str,params: dict[str, Any] | None = None,) -> Plan:
 @register_pattern("refund")
 def refund_pattern(order_id: str) -> Plan:
     return Planner().create_refund_plan(order_id)
+
+
+@register_pattern("query")
+def query_pattern(question: str) -> Plan:
+    return Planner().create_query_plan(question)

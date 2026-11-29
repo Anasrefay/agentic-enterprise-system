@@ -1,8 +1,52 @@
+import hashlib
+
 from orchestration.contracts.plan import Plan
 from orchestration.contracts.plan_node import PlanNode
+from routing.query_only_routing import make_query_only_route_decision
 
 
 class Planner:
+
+    def create_query_plan(self, question: str) -> Plan:
+        """Build a single read-only node whose route is inferred from text."""
+        if not isinstance(question, str) or not question.strip():
+            raise ValueError("question cannot be empty.")
+
+        question = question.strip()
+        fingerprint = hashlib.sha1(question.encode("utf-8")).hexdigest()[:8]
+        decision = make_query_only_route_decision("answer_query", question)
+
+        node = PlanNode(
+            node_id="answer_query",
+            role="Support",
+            instruction=(
+                "Answer this read-only query. Do not modify any data: "
+                f"{question}"
+            ),
+            allowed_tools=[],
+            depends_on=(),
+            input_refs=["question"],
+            output_schema={
+                "type": "object",
+                "properties": {
+                    "answer": {"type": "string"}
+                },
+                "required": ["answer"]
+            },
+            preconditions=[],
+            side_effect_class="read",
+            requires_approval=decision.requires_human_approval,
+            params={
+                "question": question,
+                "routing_mode": "query_only",
+            }
+        )
+
+        return Plan(
+            plan_id=f"query_plan_{fingerprint}",
+            nodes=[node],
+            description=f"Read-only query plan for: {question[:80]}"
+        )
 
     def create_refund_plan(self, order_id: str) -> Plan:
         if not isinstance(order_id, str) or not order_id.strip():

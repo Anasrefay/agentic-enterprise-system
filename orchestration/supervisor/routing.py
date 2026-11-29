@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from orchestration.contracts.request import Request
+from routing.query_only_routing import READ_STYLE_RE
 
 
 class UnroutableRequestError(ValueError):
@@ -17,6 +18,9 @@ class Route:
 _REFUND_WORDS = re.compile(r"\brefunds?\b|\brefunded\b",re.IGNORECASE,)
 _ORDER_CODE = re.compile(r"\b[A-Za-z]{2,}-\d+\b")
 _ORDER_NUMBER = re.compile(r"\border\s*(?:id|number|no\.?)?\s*#?\s*(\d[\w-]*)",re.IGNORECASE,)
+def _query_params(request: Request) -> dict[str, Any]:
+    return {"question": request.goal.strip()}
+
 
 def _refund_params(request: Request) -> dict[str, Any]:
     order_id = request.context.get("order_id")
@@ -42,6 +46,7 @@ def _refund_params(request: Request) -> dict[str, Any]:
 
 _RULES: list[tuple[str, re.Pattern[str], Callable[[Request], dict[str, Any]]]] = [
     ("refund", _REFUND_WORDS, _refund_params),
+    ("query", READ_STYLE_RE, _query_params),
 ]
 
 
