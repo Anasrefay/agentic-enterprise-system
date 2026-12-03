@@ -21,12 +21,12 @@ A refund request can be accepted only if all of the following are true:
 - The product is marked as returnable.
 - The request is made inside the return window (see Section 3).
 
-Orders with status `pending`, `cancelled` or `refunded` cannot be refunded.
+Orders with status `pending`, `shipped`, `cancelled` or `refunded` cannot be refunded.
 
 ## 3. Return window
-The length of the return window is set by the business rule `return_window_days`.
-The start of the window is set by the business rule `return_window_start`.
-A request made inside the window continues to the next checks. A request made after the window has ended is rejected.
+The return window is 14 calendar days. This length is the business rule `return_window_days`.
+The window is counted from the delivery date of the order (`delivered_at`). The delivery day is day 0. This start is the business rule `return_window_start`.
+A request made on day 14 is still accepted. A request made on day 15 or later is rejected.
 
 ## 4. Refund amount
 The refund for an item is the unit price the customer paid, multiplied by the returned quantity.
