@@ -21,9 +21,9 @@ def _utcnow() -> datetime:
 
 
 class FactSource(str, Enum):
-    EVIDENCE = "evidence"  # source_ref is an Evidence.evidence_id (policy text)
-    RECORD = "record"      # source_ref identifies a business record (database row)
-    STEP = "step"          # source_ref is a plan node_id that produced the fact
+    EVIDENCE = "evidence"  
+    RECORD = "record"      
+    STEP = "step"         
 
 
 class FactRecord(BaseModel):
@@ -36,7 +36,7 @@ class FactRecord(BaseModel):
     source_type: FactSource
     source_ref: str = Field(min_length=1)
     confidence: float = Field(ge=0.0, le=1.0)
-    depends_on: tuple[str, ...] = ()  # fact_ids this fact relies on
+    depends_on: tuple[str, ...] = ()  
     recorded_at: datetime = Field(default_factory=_utcnow)
 
     @model_validator(mode="after")

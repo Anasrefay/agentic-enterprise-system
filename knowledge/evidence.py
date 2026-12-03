@@ -13,12 +13,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 EVIDENCE_SCHEMA_VERSION = "1.0"
 DEFAULT_TENANT_ID = "default"
-
-
 class Authority(str, Enum):
-    OFFICIAL = "official"      # signed-off policy text
-    GUIDELINE = "guideline"    # internal guidance
-    SUMMARY = "summary"        # derived / paraphrased text
+    OFFICIAL = "official"      
+    GUIDELINE = "guideline"    
+    SUMMARY = "summary"        
 
     @property
     def rank(self) -> int:
@@ -35,11 +33,11 @@ class Evidence(BaseModel):
     doc_id: str = Field(min_length=1)
     section_id: str = Field(min_length=1)
     text: str = Field(min_length=1)
-    source: str = Field(min_length=1)  # file path / url of the original document
+    source: str = Field(min_length=1)  
     authority: Authority
     version: str = Field(min_length=1)
     effective_from: date
-    effective_to: date | None = None   # None = still active
+    effective_to: date | None = None   
     metadata: dict[str, Any] = Field(default_factory=dict)
 
     @model_validator(mode="after")
