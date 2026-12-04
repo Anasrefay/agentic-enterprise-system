@@ -1,0 +1,211 @@
+# Gold retrieval queries (Member 3).
+# as_of   = the day the question is asked; only evidence active on that day is valid.
+# expected = the section that correctly answers the question.
+queries:
+  - id: q01
+    type: direct
+    query: "How is the refund amount calculated for a returned item?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: refund-policy
+      version: "2.0"
+      section_id: "4"
+
+  - id: q02
+    type: direct
+    query: "Can a customer return only some of the items in an order?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: refund-policy
+      version: "2.0"
+      section_id: "5"
+
+  - id: q03
+    type: direct
+    query: "What is recorded when a refund request is rejected?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: refund-policy
+      version: "2.0"
+      section_id: "7"
+
+  - id: q04
+    type: direct
+    query: "What happens if the same refund request is sent twice?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: refund-policy
+      version: "2.0"
+      section_id: "8"
+
+  - id: q05
+    type: direct
+    query: "Which order statuses can be cancelled?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: cancellation-policy
+      version: "1.0"
+      section_id: "2"
+
+  - id: q06
+    type: direct
+    query: "What happens to reserved stock when an order is cancelled?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: cancellation-policy
+      version: "1.0"
+      section_id: "4"
+
+  - id: q07
+    type: direct
+    query: "What stages does an order go through before it is delivered?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: shipping-policy
+      version: "1.0"
+      section_id: "2"
+
+  - id: q08
+    type: direct
+    query: "What must a customer include when reporting a damaged item?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: damaged-item-policy
+      version: "1.0"
+      section_id: "3"
+
+  - id: q09
+    type: superseded
+    query: "How many days does a customer have to return an item?"
+    as_of: 2025-06-01
+    expected:
+      doc_id: refund-policy
+      version: "1.0"
+      section_id: "3"
+
+  - id: q10
+    type: superseded
+    query: "Are partial refunds allowed?"
+    as_of: 2025-06-01
+    expected:
+      doc_id: refund-policy
+      version: "1.0"
+      section_id: "5"
+
+  - id: q11
+    type: superseded
+    query: "Does a refund of a small amount need approval?"
+    as_of: 2026-01-01
+    expected:
+      doc_id: refund-policy
+      version: "2.0"
+      section_id: "6"
+    distractors:
+      - doc_id: refund-policy
+        version: "1.0"
+        section_id: "6"
+
+  - id: q12
+    type: superseded
+    query: "Which order statuses can be refunded?"
+    as_of: 2025-12-31
+    expected:
+      doc_id: refund-policy
+      version: "1.0"
+      section_id: "2"
+
+  - id: q13
+    type: conflict
+    query: "How long do I have to return an item?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: refund-policy
+      version: "2.0"
+      section_id: "3"
+    distractors:
+      - doc_id: faq-summary
+        version: "1.0"
+        section_id: "1"
+      - doc_id: refund-policy
+        version: "1.0"
+        section_id: "3"
+
+  - id: q14
+    type: conflict
+    query: "Can a shipped order be refunded?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: shipping-policy
+      version: "1.0"
+      section_id: "3"
+    also_acceptable:
+      - doc_id: refund-policy
+        version: "2.0"
+        section_id: "2"
+    distractors:
+      - doc_id: faq-summary
+        version: "1.0"
+        section_id: "2"
+
+  - id: q15
+    type: conflict
+    query: "Can I cancel an order that has already shipped?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: cancellation-policy
+      version: "1.0"
+      section_id: "3"
+    also_acceptable:
+      - doc_id: cancellation-policy
+        version: "1.0"
+        section_id: "2"
+      - doc_id: shipping-policy
+        version: "1.0"
+        section_id: "3"
+    distractors:
+      - doc_id: faq-summary
+        version: "1.0"
+        section_id: "3"
+
+  - id: q16
+    type: conflict
+    query: "Does every refund need approval?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: refund-policy
+      version: "2.0"
+      section_id: "6"
+    distractors:
+      - doc_id: refund-policy
+        version: "1.0"
+        section_id: "6"
+
+  - id: q17
+    type: glossary
+    query: "What is an idempotency key?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: glossary
+      version: "1.0"
+      section_id: "7"
+
+  - id: q18
+    type: glossary
+    query: "What does tenant_id mean?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: glossary
+      version: "1.0"
+      section_id: "10"
+
+  - id: q19
+    type: no_answer
+    query: "How are lost packages handled?"
+    as_of: 2026-03-01
+    expected: null
+
+  - id: q20
+    type: no_answer
+    query: "How many days does standard delivery take?"
+    as_of: 2026-03-01
+    expected: null
