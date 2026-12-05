@@ -22,7 +22,7 @@ class Product(Base):
     product_id: Mapped[str] = mapped_column(primary_key=True)
     name: Mapped[str]
     category: Mapped[str | None]
-    unit_price: Mapped[str]                      
+    unit_price: Mapped[str]
     returnable: Mapped[int] = mapped_column(server_default="1")
 
 
@@ -32,9 +32,9 @@ class Order(Base):
     order_id: Mapped[str] = mapped_column(primary_key=True)
     customer_id: Mapped[str] = mapped_column(ForeignKey("customers.customer_id"))
     tenant_id: Mapped[str]
-    status: Mapped[str]                         
+    status: Mapped[str]
     ordered_at: Mapped[date]
-    delivered_at: Mapped[date | None]             
+    delivered_at: Mapped[date | None]
     total_amount: Mapped[str]
     currency: Mapped[str]
     version: Mapped[int] = mapped_column(server_default="1")
@@ -59,7 +59,7 @@ class BusinessRule(Base):
     value: Mapped[str]
     unit: Mapped[str | None]
     effective_from: Mapped[date]
-    effective_to: Mapped[date | None]             
+    effective_to: Mapped[date | None]
 
 
 class Operation(Base):
@@ -71,7 +71,7 @@ class Operation(Base):
     tenant_id: Mapped[str]
     idempotency_key: Mapped[str] = mapped_column(unique=True)
     action_hash: Mapped[str]
-    status: Mapped[str]                          
+    status: Mapped[str]
     reason: Mapped[str | None]
     requested_at: Mapped[datetime]
     decided_at: Mapped[datetime | None]
@@ -86,7 +86,7 @@ class Refund(Base):
     __tablename__ = "refunds"
 
     refund_id: Mapped[str] = mapped_column(primary_key=True)
-    order_id: Mapped[str] = mapped_column(ForeignKey("orders.order_id"), unique=True)
+    order_id: Mapped[str] = mapped_column(ForeignKey("orders.order_id"))  
     operation_id: Mapped[str] = mapped_column(
         ForeignKey("operations.operation_id"), unique=True
     )
@@ -95,3 +95,13 @@ class Refund(Base):
     status: Mapped[str]
     created_at: Mapped[datetime]
     policy_version: Mapped[str]
+
+
+class RefundItem(Base):
+    __tablename__ = "refund_items"
+
+    refund_item_id: Mapped[str] = mapped_column(primary_key=True)
+    refund_id: Mapped[str] = mapped_column(ForeignKey("refunds.refund_id"))
+    order_item_id: Mapped[str] = mapped_column(ForeignKey("order_items.order_item_id"))
+    quantity: Mapped[int]
+    amount: Mapped[str]
