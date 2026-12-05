@@ -1,12 +1,9 @@
-"""Seed data: the fixed starting state of the sandbox company."""
-
 from datetime import date, datetime
-
 from sqlalchemy.orm import Session
 
 from domain.db import reset_db
 from domain.models import (
-    BusinessRule, Customer, Operation, Order, OrderItem, Product, Refund,
+    BusinessRule, Customer, Operation, Order, OrderItem, Product, Refund, RefundItem,
 )
 
 CUSTOMERS = [
@@ -21,7 +18,7 @@ PRODUCTS = [
     ("P-1", "Wireless Mouse", "accessories", "250.00", 1),
     ("P-2", "Mechanical Keyboard", "accessories", "950.00", 1),
     ("P-3", "USB Hub", "accessories", "150.50", 1),
-    ("P-4", "Software License", "software", "400.00", 0),   # cannot be returned
+    ("P-4", "Software License", "software", "400.00", 0),  
 ]
 
 ORDERS = [
@@ -63,10 +60,16 @@ def seed_db(engine):
                     unit_price=unit_price, returnable=returnable)
             for pid, name, cat, unit_price, returnable in PRODUCTS
         )
-        session.add(BusinessRule(
-            rule_name="return_window_days", policy_version="v1", value="14",
-            unit="days", effective_from=date(2026, 1, 1), effective_to=None,
-        ))
+        session.add_all([
+            BusinessRule(
+                rule_name="return_window_days", policy_version="v1", value="14",
+                unit="days", effective_from=date(2026, 1, 1), effective_to=None,
+            ),
+            BusinessRule(  
+                rule_name="return_window_start", policy_version="v1", value="delivered_at",
+                unit=None, effective_from=date(2026, 1, 1), effective_to=None,
+            ),
+        ])
         session.flush()
 
         session.add_all(
@@ -97,6 +100,12 @@ def seed_db(engine):
             refund_id="RF-SEED-1", order_id="ORD-1003", operation_id="OP-SEED-1",
             amount="250.00", currency="EGP", status="committed",
             created_at=datetime(2026, 11, 12, 10, 5), policy_version="v1",
+        ))
+        session.flush()
+
+        session.add(RefundItem(  # NEW: the items of the seeded refund (ORD-1003 -> OI-4)
+            refund_item_id="RFI-SEED-1", refund_id="RF-SEED-1",
+            order_item_id="OI-4", quantity=1, amount="250.00",
         ))
         session.commit()
 
