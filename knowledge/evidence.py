@@ -1,0 +1,44 @@
+from datetime import date
+from enum import Enum
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+EVIDENCE_SCHEMA_VERSION = "1.0"
+DEFAULT_TENANT_ID = "default"
+class Authority(str, Enum):
+    OFFICIAL = "official"      
+    GUIDELINE = "guideline"    
+    SUMMARY = "summary"        
+
+    @property
+    def rank(self) -> int:
+        return {"official": 3, "guideline": 2, "summary": 1}[self.value]
+
+
+class Evidence(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
+
+    schema_version: str = EVIDENCE_SCHEMA_VERSION
+    evidence_id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]*$")
+    tenant_id: str = Field(default=DEFAULT_TENANT_ID, min_length=1)
+    doc_id: str = Field(min_length=1)
+    section_id: str = Field(min_length=1)
+    text: str = Field(min_length=1)
+    source: str = Field(min_length=1)  
+    authority: Authority
+    version: str = Field(min_length=1)
+    effective_from: date
+    effective_to: date | None = None   
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _check(self) -> "Evidence":
+        if self.effective_to is not None and self.effective_to < self.effective_from:
+            raise ValueError("effective_to is earlier than effective_from")
+        return self
+
+    def is_active_on(self, day: date) -> bool:
+        if day < self.effective_from:
+            return False
+        return self.effective_to is None or day <= self.effective_to
