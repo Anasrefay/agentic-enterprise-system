@@ -1,6 +1,3 @@
-# Gold retrieval queries (Member 3).
-# as_of   = the day the question is asked; only evidence active on that day is valid.
-# expected = the section that correctly answers the question.
 queries:
   - id: q01
     type: direct

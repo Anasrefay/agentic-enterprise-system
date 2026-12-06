@@ -1,5 +1,3 @@
-"""Tests for knowledge/fact.py (Member 3)."""
-
 import pytest
 from pydantic import ValidationError
 
