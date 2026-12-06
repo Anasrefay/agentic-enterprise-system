@@ -1,11 +1,3 @@
-"""FactRecord schema: one verified claim with its source and dependencies.
-
-Owned by Member 3. Not to be confused with orchestration.contracts.step_result.Fact
-(Member 1), which is the lightweight fact a node returns. A FactRecord is what the
-shared fact ledger stores: it points to the exact Evidence or business record that
-supports the claim and lists the other facts it depends on.
-"""
-
 from datetime import datetime, timezone
 from enum import Enum
 

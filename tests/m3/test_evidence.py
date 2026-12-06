@@ -1,5 +1,3 @@
-"""Tests for knowledge/evidence.py (Member 3)."""
-
 from datetime import date
 
 import pytest
@@ -31,11 +29,11 @@ def test_tenant_id_defaults_to_default():
 @pytest.mark.parametrize(
     "day, expected",
     [
-        (date(2025, 12, 31), False),  # day before start
-        (date(2026, 1, 1), True),     # start day is included
-        (date(2026, 3, 1), True),     # inside the range
-        (date(2026, 6, 30), True),    # end day is included
-        (date(2026, 7, 1), False),    # day after end
+        (date(2025, 12, 31), False),
+        (date(2026, 1, 1), True),
+        (date(2026, 3, 1), True),
+        (date(2026, 6, 30), True),
+        (date(2026, 7, 1), False),
     ],
 )
 def test_is_active_on(day, expected):

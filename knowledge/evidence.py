@@ -1,10 +1,3 @@
-"""Evidence schema: one retrievable piece of policy evidence.
-
-Owned by Member 3. Each record carries the metadata needed to decide whether
-it may be used: which tenant it belongs to, how authoritative it is, which
-version it is, and the dates between which it is active.
-"""
-
 from datetime import date
 from enum import Enum
 from typing import Any
@@ -20,7 +13,6 @@ class Authority(str, Enum):
 
     @property
     def rank(self) -> int:
-        """Higher rank wins when two pieces of evidence conflict."""
         return {"official": 3, "guideline": 2, "summary": 1}[self.value]
 
 
@@ -47,7 +39,6 @@ class Evidence(BaseModel):
         return self
 
     def is_active_on(self, day: date) -> bool:
-        """True if this evidence is in force on `day` (end date inclusive)."""
         if day < self.effective_from:
             return False
         return self.effective_to is None or day <= self.effective_to

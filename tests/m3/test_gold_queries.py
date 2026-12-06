@@ -1,5 +1,3 @@
-"""Tests for knowledge/gold_queries.yaml and the corpus it points to (Member 3)."""
-
 import re
 from collections import Counter
 from datetime import date
@@ -59,14 +57,13 @@ def _active_on(doc_id: str, version: str, day: date) -> bool:
 
 
 def test_all_corpus_files_are_loaded():
-    # Two files with the same doc_id and version would overwrite each other.
     assert len(DOCS) == len(list(CORPUS_DIR.glob("*.md")))
 
 
 @pytest.mark.parametrize("key", DOC_KEYS, ids=DOC_IDS)
 def test_corpus_document_metadata(key):
     doc = DOCS[key]
-    Authority(doc["authority"])  # raises ValueError for an unknown authority
+    Authority(doc["authority"])
     assert doc["end"] is None or doc["end"] >= doc["start"]
     assert doc["sections"], f"{doc['path']} has no '## N.' sections"
     expected_numbers = [str(i) for i in range(1, len(doc["sections"]) + 1)]
