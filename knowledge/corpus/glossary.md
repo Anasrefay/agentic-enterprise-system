@@ -46,6 +46,3 @@ Every policy document has a version and the dates between which it is in force (
 
 ## 10. Tenant
 The shop or company that a record belongs to, stored as `tenant_id`. While there is only one shop, every record uses the value `default`.
-
-## 11. Reconciliation
-Checking that the ledger and the invoice agree with each other after a refund, so the money recorded in both places is the same.

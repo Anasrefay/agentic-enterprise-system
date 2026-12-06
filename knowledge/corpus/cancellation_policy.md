@@ -21,7 +21,7 @@ An order can be cancelled only while its status is `pending`.
 An order with status `shipped`, `delivered`, `partially_refunded`, `refunded` or `cancelled` cannot be cancelled. After delivery, the customer may ask for a refund under the refund policy.
 
 ## 4. Effect of cancellation
-When an order is cancelled, its status becomes `cancelled`. Any stock reserved for the order is released. A cancelled order cannot be refunded.
+When an order is cancelled, its status becomes `cancelled`. A cancelled order cannot be refunded.
 
 ## 5. Duplicate requests
 The same cancellation request must never be processed twice. A repeated request with the same idempotency key returns the result of the first one.
