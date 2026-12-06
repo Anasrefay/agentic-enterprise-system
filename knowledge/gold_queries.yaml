@@ -49,12 +49,16 @@ queries:
 
   - id: q06
     type: direct
-    query: "What happens to reserved stock when an order is cancelled?"
+    query: "Can a cancelled order be refunded?"
     as_of: 2026-03-01
     expected:
       doc_id: cancellation-policy
       version: "1.0"
       section_id: "4"
+    also_acceptable:
+      - doc_id: refund-policy
+        version: "2.0"
+        section_id: "2"
 
   - id: q07
     type: direct
@@ -67,12 +71,12 @@ queries:
 
   - id: q08
     type: direct
-    query: "What must a customer include when reporting a damaged item?"
+    query: "What happens to a refund request for an order that has no delivery date yet?"
     as_of: 2026-03-01
     expected:
-      doc_id: damaged-item-policy
+      doc_id: shipping-policy
       version: "1.0"
-      section_id: "3"
+      section_id: "5"
 
   - id: q09
     type: superseded
