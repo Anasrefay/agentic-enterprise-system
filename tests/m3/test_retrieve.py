@@ -3,6 +3,7 @@ from datetime import date
 import pytest
 import yaml
 
+from knowledge.dense import HashingEmbedder
 from knowledge.evidence import Authority, Evidence
 from knowledge.parser import CORPUS_DIR
 from knowledge.retrieve import Retriever, default_retriever, retrieve
@@ -154,3 +155,15 @@ def test_module_function_matches_retriever():
 
 def test_default_retriever_is_cached():
     assert default_retriever() is default_retriever()
+
+
+def test_gold_recall_floor_hybrid():
+    retriever = Retriever(embedder=HashingEmbedder())
+    hits1 = hits3 = 0
+    queries = answerable_queries()
+    for q in queries:
+        ranked = ids(retriever.retrieve(q["query"], q["as_of"], k=3, mode="hybrid"))
+        hits1 += bool(ranked[:1] and ranked[0] in correct_ids(q))
+        hits3 += bool(correct_ids(q) & set(ranked))
+    assert hits1 >= 12
+    assert hits3 >= 15
