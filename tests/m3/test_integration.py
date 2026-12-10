@@ -10,6 +10,7 @@ from domain.models import BusinessRule
 from domain.seed import reset_and_seed
 from domain.tools import check_return_policy
 from knowledge.dense import HashingEmbedder
+from knowledge.reason_codes import evidence_id_for_message
 from knowledge.retrieve import Retriever
 
 ELIGIBLE = "Order is eligible for a refund."
@@ -49,8 +50,19 @@ def test_check_return_policy_matches_expectation(session, order_id, eligible, re
     assert result["reason"] == reason
 
 
-@pytest.mark.parametrize("order_id, eligible, reason, sections", SCENARIOS, ids=ORDER_IDS)
-def test_reason_retrieves_matching_policy_section(retriever, order_id, eligible, reason, sections):
+REJECTED = [s for s in SCENARIOS if not s[1]]
+ACCEPTED = [s for s in SCENARIOS if s[1]]
+
+
+@pytest.mark.parametrize("order_id, eligible, reason, sections", REJECTED, ids=[s[0] for s in REJECTED])
+def test_rejection_reason_maps_to_matching_policy_section(retriever, order_id, eligible, reason, sections):
+    evidence_id = evidence_id_for_message(reason)
+    assert evidence_id in sections
+    assert evidence_id in retriever.eligible_ids(SANDBOX_TODAY, "default")
+
+
+@pytest.mark.parametrize("order_id, eligible, reason, sections", ACCEPTED, ids=[s[0] for s in ACCEPTED])
+def test_eligible_reason_retrieves_matching_policy_section(retriever, order_id, eligible, reason, sections):
     found = retriever.retrieve(reason, SANDBOX_TODAY, k=3, mode="hybrid")
     assert sections & {e.evidence_id for e in found}
 

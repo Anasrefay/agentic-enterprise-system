@@ -134,17 +134,29 @@ def test_gold_recall_floor():
     hits1 = hits3 = 0
     queries = answerable_queries()
     for q in queries:
-        ranked = ids(retrieve(q["query"], q["as_of"], k=3))
+        ranked = ids(retrieve(q["query"], q["as_of"], tenant_id=q.get("tenant_id", "default"), k=3))
         hits1 += bool(ranked[:1] and ranked[0] in correct_ids(q))
         hits3 += bool(correct_ids(q) & set(ranked))
-    assert len(queries) == 18
-    assert hits1 >= 12
-    assert hits3 >= 15
+    assert len(queries) == 46
+    assert hits1 >= 27
+    assert hits3 >= 37
+
+
+KNOWN_SUMMARY_FIRST = {"q43"}
+
+
+def test_summary_documents_are_ranked_first_only_on_known_queries():
+    first = set()
+    for q in answerable_queries():
+        ranked = ids(retrieve(q["query"], q["as_of"], tenant_id=q.get("tenant_id", "default"), k=1))
+        if ranked and ranked[0].startswith(("faq-summary", "customer-returns-guide")):
+            first.add(q["id"])
+    assert first <= KNOWN_SUMMARY_FIRST
 
 
 def test_faq_is_never_ranked_first_on_gold_queries():
     for q in answerable_queries():
-        ranked = ids(retrieve(q["query"], q["as_of"], k=1))
+        ranked = ids(retrieve(q["query"], q["as_of"], tenant_id=q.get("tenant_id", "default"), k=1))
         assert not (ranked and ranked[0].startswith("faq-summary")), q["id"]
 
 
@@ -162,8 +174,8 @@ def test_gold_recall_floor_hybrid():
     hits1 = hits3 = 0
     queries = answerable_queries()
     for q in queries:
-        ranked = ids(retriever.retrieve(q["query"], q["as_of"], k=3, mode="hybrid"))
+        ranked = ids(retriever.retrieve(q["query"], q["as_of"], tenant_id=q.get("tenant_id", "default"), k=3, mode="hybrid"))
         hits1 += bool(ranked[:1] and ranked[0] in correct_ids(q))
         hits3 += bool(correct_ids(q) & set(ranked))
-    assert hits1 >= 12
-    assert hits3 >= 15
+    assert hits1 >= 28
+    assert hits3 >= 41
