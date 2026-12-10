@@ -43,18 +43,18 @@ This contract says how policy evidence (M3) and business records (M4) connect wi
 ## 6. Who owns which values
 - [Confirmed] `business_rules` (M4) holds the numbers: `return_window_days` and `return_window_start` today.
 - [Confirmed] M3's documents (`knowledge/corpus/`) hold the text.
-- [Proposed] A test compares them: for each rule in `business_rules`, the active document states the same value. This test is not written yet. It needs the policy version labels to be agreed first.
+- [Proposed] A test compares them: for each rule in `business_rules`, the active document states the same value. The test is `tests/m3/test_rules_match_policy.py`. It compares the values in `business_rules` with the active refund policy text. The policy version label is still open.
 - [Proposed] Current official documents other than the refund policy refer to the rule name, not the number, so each number appears once.
 
 ## 7. Retrieval interface (M3)
-- [Proposed, not implemented] `retrieve(query, as_of, tenant_id="default", k=5) -> list[Evidence]`
+- [Confirmed] `retrieve(query, as_of, tenant_id="default", k=5, mode="lexical") -> list[Evidence]` in `knowledge/retrieve.py`. `mode` is `lexical`, `dense` or `hybrid`.
 - [Proposed] Only evidence active on `as_of` is returned (the end date is inclusive), and only for the given tenant or `default`.
 - [Proposed] Supersession rule: when two versions of the same `doc_id` are both active, the one with the later `effective_from` wins. [Open] to be confirmed with Member 1.
 - [Proposed] If nothing answers the query, the list is empty (see gold queries q19 and q20).
 - [Proposed] The caller passes the same date to `retrieve` (`as_of`) and to M4's `check_return_policy` (`today`).
 
 ## 8. Rejection reasons and policy sections
-M4's tools return free-text reasons today. [Proposed] Each result also carries a short `reason_code`, so that M3 can find the policy section that explains it.
+M4's tools return free-text reasons today. [Proposed] Each result also carries a short `reason_code`, so that M3 can find the policy section that explains it. M3 has the table as code in `knowledge/reason_codes.py`, which also maps today's messages to a code.
 
 | Current message [Confirmed] | Proposed reason_code | Evidence to retrieve |
 |---|---|---|
@@ -74,8 +74,8 @@ Messages such as "Order not found." have no policy section.
 - Together: this file, the field names of `Evidence` and `FactRecord`, the ID formats, status names, policy version labels and reason codes.
 - Neither of us edits `orchestration/` (M1) or `routing/` (M2).
 
-## 10. First integrated test (proposed, not written)
-Scenarios computed by hand from `domain/seed.py` with today = 2026-11-30. They have not been run.
+## 10. First integrated test
+[Confirmed] Written in `tests/m3/test_integration.py`. Scenarios computed from `domain/seed.py` with today = 2026-11-30.
 
 | Order | What the seed says | Expected from check_return_policy | Evidence expected from retrieve |
 |---|---|---|---|

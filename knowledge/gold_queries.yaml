@@ -210,3 +210,322 @@ queries:
     query: "How many days does standard delivery take?"
     as_of: 2026-03-01
     expected: null
+
+  - id: q21
+    type: direct
+    query: "Which products cannot be exchanged?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: exchange-policy
+      version: "1.0"
+      section_id: "5"
+
+  - id: q22
+    type: direct
+    query: "What happens when the replacement item costs more than the original?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: exchange-policy
+      version: "1.0"
+      section_id: "4"
+
+  - id: q23
+    type: direct
+    query: "Who is allowed to approve a refund?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: approval-policy
+      version: "1.0"
+      section_id: "5"
+
+  - id: q24
+    type: direct
+    query: "Does an approval still count if the refund amount changes?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: approval-policy
+      version: "1.0"
+      section_id: "4"
+
+  - id: q25
+    type: direct
+    query: "What happens when the approver refuses?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: approval-policy
+      version: "1.0"
+      section_id: "6"
+
+  - id: q26
+    type: direct
+    query: "Can stock go below zero?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: inventory-policy
+      version: "1.0"
+      section_id: "2"
+
+  - id: q27
+    type: direct
+    query: "What happens to a reservation when the customer changes the quantity?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: inventory-policy
+      version: "1.0"
+      section_id: "4"
+
+  - id: q28
+    type: direct
+    query: "When do returned items go back into stock?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: inventory-policy
+      version: "1.0"
+      section_id: "5"
+
+  - id: q29
+    type: direct
+    query: "Who calculates the total of a quote?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: quote-policy
+      version: "1.0"
+      section_id: "3"
+
+  - id: q30
+    type: direct
+    query: "When does a discount need approval from finance?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: quote-policy
+      version: "1.0"
+      section_id: "4"
+
+  - id: q31
+    type: direct
+    query: "How long is a quote valid?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: quote-policy
+      version: "1.0"
+      section_id: "6"
+
+  - id: q32
+    type: direct
+    query: "How does operations find out which products are running short?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: replenishment-policy
+      version: "1.0"
+      section_id: "2"
+
+  - id: q33
+    type: direct
+    query: "Is a purchase order to a supplier really sent?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: replenishment-policy
+      version: "1.0"
+      section_id: "5"
+
+  - id: q34
+    type: direct
+    query: "Is text found in a document treated as an instruction?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: tenant-data-policy
+      version: "1.0"
+      section_id: "5"
+
+  - id: q35
+    type: superseded
+    query: "How is the refund amount worked out?"
+    as_of: 2025-06-01
+    expected:
+      doc_id: refund-policy
+      version: "1.0"
+      section_id: "4"
+    distractors:
+      - doc_id: refund-policy
+        version: "2.0"
+        section_id: "4"
+
+  - id: q36
+    type: superseded
+    query: "Which orders can be cancelled?"
+    as_of: 2025-12-31
+    expected:
+      doc_id: cancellation-policy
+      version: "0.9"
+      section_id: "2"
+    distractors:
+      - doc_id: cancellation-policy
+        version: "1.0"
+        section_id: "2"
+
+  - id: q37
+    type: superseded
+    query: "Which orders can be cancelled?"
+    as_of: 2026-01-01
+    expected:
+      doc_id: cancellation-policy
+      version: "1.0"
+      section_id: "2"
+    distractors:
+      - doc_id: cancellation-policy
+        version: "0.9"
+        section_id: "2"
+
+  - id: q38
+    type: superseded
+    query: "What happens to an order when it is cancelled?"
+    as_of: 2025-09-01
+    expected:
+      doc_id: cancellation-policy
+      version: "0.9"
+      section_id: "3"
+    distractors:
+      - doc_id: cancellation-policy
+        version: "1.0"
+        section_id: "4"
+
+  - id: q39
+    type: conflict
+    query: "Can I exchange an item I bought?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: exchange-policy
+      version: "1.0"
+      section_id: "3"
+    distractors:
+      - doc_id: customer-returns-guide
+        version: "1.0"
+        section_id: "4"
+
+  - id: q40
+    type: conflict
+    query: "Can I return only part of my order?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: refund-policy
+      version: "2.0"
+      section_id: "5"
+    distractors:
+      - doc_id: customer-returns-guide
+        version: "1.0"
+        section_id: "2"
+      - doc_id: refund-policy
+        version: "1.0"
+        section_id: "5"
+
+  - id: q41
+    type: conflict
+    query: "Are small refunds paid out without approval?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: refund-policy
+      version: "2.0"
+      section_id: "6"
+    also_acceptable:
+      - doc_id: approval-policy
+        version: "1.0"
+        section_id: "2"
+    distractors:
+      - doc_id: customer-returns-guide
+        version: "1.0"
+        section_id: "3"
+      - doc_id: refund-policy
+        version: "1.0"
+        section_id: "6"
+
+  - id: q42
+    type: conflict
+    query: "How many days after delivery can I send an item back?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: refund-policy
+      version: "2.0"
+      section_id: "3"
+    distractors:
+      - doc_id: customer-returns-guide
+        version: "1.0"
+        section_id: "1"
+      - doc_id: refund-policy
+        version: "1.0"
+        section_id: "3"
+
+  - id: q43
+    type: conflict
+    query: "Can I cancel my order at any time before it arrives?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: cancellation-policy
+      version: "1.0"
+      section_id: "3"
+    also_acceptable:
+      - doc_id: cancellation-policy
+        version: "1.0"
+        section_id: "2"
+    distractors:
+      - doc_id: customer-returns-guide
+        version: "1.0"
+        section_id: "5"
+
+  - id: q44
+    type: glossary
+    query: "What does delivered_at hold?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: glossary
+      version: "1.0"
+      section_id: "3"
+
+  - id: q45
+    type: glossary
+    query: "What is the operations log?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: glossary
+      version: "1.0"
+      section_id: "8"
+
+  - id: q46
+    type: glossary
+    query: "What is meant by policy version and effective dates?"
+    as_of: 2026-03-01
+    expected:
+      doc_id: glossary
+      version: "1.0"
+      section_id: "9"
+
+  - id: q47
+    type: tenant
+    query: "Can I collect my order from the shop myself?"
+    as_of: 2026-03-01
+    tenant_id: T1
+    expected:
+      doc_id: pickup-policy
+      version: "1.0"
+      section_id: "2"
+
+  - id: q48
+    type: tenant
+    query: "When does a collected order count as delivered?"
+    as_of: 2026-03-01
+    tenant_id: T1
+    expected:
+      doc_id: pickup-policy
+      version: "1.0"
+      section_id: "4"
+
+  - id: q49
+    type: no_answer
+    query: "Can I collect my order from the shop myself?"
+    as_of: 2026-03-01
+    expected: null
+
+  - id: q50
+    type: no_answer
+    query: "Do you offer gift wrapping?"
+    as_of: 2026-03-01
+    expected: null

@@ -120,5 +120,5 @@ def test_gold_queries_recall_at_3_floor():
         }
         if correct & set(ranked):
             hits += 1
-    assert answerable == 18
-    assert hits >= 14
+    assert answerable == 46
+    assert hits >= 37
