@@ -1,0 +1,280 @@
+"""LangGraph-based workflow orchestrator for offline development cases.
+
+The graph is deterministic:
+  route -> plan -> execute -> finalize
+
+- Routing is rule-based (explicit case/pattern/context first, then keywords).
+- Planning produces a typed orchestration Plan.
+- Execution uses the existing DAG async Executor (ready nodes only).
+- Every run ends as completed, blocked, or failed with an explicit reason.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+from typing import Any, TypedDict
+
+from langgraph.graph import END, StateGraph
+
+from orchestration.contracts.request import Request
+from orchestration.contracts.task_state import TaskState, TaskStatus
+from orchestration.scheduler.executor import Executor
+from orchestration.state.state_machine import load_plan
+from orchestration.workflow.cases import CaseSpec, get_case
+from orchestration.workflow.planner import StructuredPlanner
+from orchestration.workflow.runner import case_node_runner
+
+
+class WorkflowGraphState(TypedDict, total=False):
+    case_id: str
+    goal: str
+    context: dict[str, Any]
+    pattern: str
+    plan: Any
+    task_state: Any
+    status: str
+    reason: str
+    result: dict[str, Any]
+    error: str
+
+
+@dataclass(frozen=True)
+class WorkflowRunResult:
+    case_id: str
+    pattern: str
+    status: str
+    reason: str
+    goal: str
+    node_statuses: dict[str, str]
+    node_reasons: dict[str, str]
+    outputs: dict[str, Any]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "case_id": self.case_id,
+            "pattern": self.pattern,
+            "status": self.status,
+            "reason": self.reason,
+            "goal": self.goal,
+            "node_statuses": self.node_statuses,
+            "node_reasons": self.node_reasons,
+            "outputs": self.outputs,
+        }
+
+
+def _normalize_status(status: TaskStatus | str) -> str:
+    value = status.value if isinstance(status, TaskStatus) else str(status)
+    if value == "completed":
+        return "completed"
+    if value == "blocked":
+        return "blocked"
+    if value == "failed":
+        return "failed"
+    # Defensive fallback: any non-terminal/internal state is reported as failed.
+    return "failed"
+
+
+def route_pattern(goal: str, context: dict[str, Any] | None = None) -> str:
+    """Deterministic rule-based routing.
+
+    Priority:
+    1. explicit context["pattern"]
+    2. known workflow/task hints
+    3. goal keywords
+    """
+    context = dict(context or {})
+    explicit = context.get("pattern")
+    if isinstance(explicit, str) and explicit.strip():
+        return explicit.strip()
+
+    workflow = str(context.get("workflow", "")).strip()
+    task = str(context.get("task", "")).strip()
+
+    if task in {"policy_summary", "order_lookup"}:
+        return "single_agent"
+    if workflow == "refund_assessment":
+        return "sequential_specialist"
+    if workflow == "order_policy_snapshot":
+        return "parallel_read"
+
+    g = (goal or "").lower()
+    if "parallel" in g or "snapshot" in g or ("policy" in g and "order" in g and "merge" in g):
+        return "parallel_read"
+    if "assess" in g or "eligibility" in g or "decision" in g or "sequential" in g:
+        return "sequential_specialist"
+    if "lookup" in g or "summarize" in g or "summary" in g:
+        return "single_agent"
+    raise ValueError("unable to route request: no deterministic pattern rule matched")
+
+
+class WorkflowOrchestrator:
+    def __init__(self) -> None:
+        self._planner = StructuredPlanner()
+        self._graph = self._build_graph()
+
+    def _build_graph(self):
+        graph = StateGraph(WorkflowGraphState)
+        graph.add_node("route", self._route_node)
+        graph.add_node("plan", self._plan_node)
+        graph.add_node("execute", self._execute_node)
+        graph.add_node("finalize", self._finalize_node)
+
+        graph.set_entry_point("route")
+        graph.add_conditional_edges(
+            "route",
+            lambda s: "finalize" if s.get("error") else "plan",
+            {"plan": "plan", "finalize": "finalize"},
+        )
+        graph.add_conditional_edges(
+            "plan",
+            lambda s: "finalize" if s.get("error") else "execute",
+            {"execute": "execute", "finalize": "finalize"},
+        )
+        graph.add_edge("execute", "finalize")
+        graph.add_edge("finalize", END)
+        return graph.compile()
+
+    def get_langgraph(self):
+        """Return the compiled LangGraph workflow graph (for inspection/drawing)."""
+        return self._graph
+
+    def _route_node(self, state: WorkflowGraphState) -> WorkflowGraphState:
+        try:
+            pattern = route_pattern(state.get("goal", ""), state.get("context", {}))
+            return {"pattern": pattern}
+        except Exception as exc:
+            return {
+                "pattern": str(state.get("context", {}).get("pattern", "unknown")),
+                "error": f"routing_error:{exc}",
+                "status": "failed",
+                "reason": str(exc),
+            }
+
+    def _plan_node(self, state: WorkflowGraphState) -> WorkflowGraphState:
+        try:
+            plan = self._planner.build(
+                state["pattern"],
+                goal=state.get("goal", ""),
+                context=state.get("context", {}),
+            )
+            return {"plan": plan}
+        except Exception as exc:
+            reason = str(exc)
+            # Missing required inputs are reported as blocked (cannot proceed).
+            # Unsupported/invalid planning inputs are reported as failed.
+            status = "blocked" if "missing required input:" in reason else "failed"
+            return {
+                "error": f"planning_error:{exc}",
+                "status": status,
+                "reason": reason,
+            }
+
+    def _execute_node(self, state: WorkflowGraphState) -> WorkflowGraphState:
+        context = dict(state.get("context", {}))
+        goal = state.get("goal", "")
+        request = Request(goal=goal, context=context)
+        task_state = TaskState.new(request)
+        plan = state["plan"]
+
+        try:
+            load_plan(task_state, plan.nodes)
+        except Exception as exc:
+            # Invalid plans fail safely with explicit reason.
+            reason = str(exc)
+            return {
+                "task_state": task_state,
+                "status": "failed",
+                "reason": f"invalid plan: {reason}",
+            }
+
+        async def approval_gate(node, _state):
+            # Deterministic local approval policy: explicit context decides.
+            # Default is deny to avoid silent auto-approval of gated actions.
+            if "approved" in context:
+                return bool(context.get("approved"))
+            return False
+
+        # Per-case timeout can be set via context; default keeps cases fast/offline.
+        timeout_s = context.get("node_timeout_s")
+        if timeout_s is not None:
+            try:
+                task_state.request = task_state.request.model_copy(
+                    update={"constraints": task_state.request.constraints.model_copy(update={"node_timeout_s": float(timeout_s)})}
+                )
+            except Exception:
+                pass
+
+        try:
+            final_state = asyncio.run(
+                Executor(runner=case_node_runner, approval_gate=approval_gate).run(task_state)
+            )
+        except Exception as exc:
+            return {
+                "task_state": task_state,
+                "status": "failed",
+                "reason": f"executor_error:{type(exc).__name__}:{exc}",
+            }
+
+        return {"task_state": final_state}
+
+    def _finalize_node(self, state: WorkflowGraphState) -> WorkflowGraphState:
+        task_state = state.get("task_state")
+        if task_state is None:
+            status = state.get("status", "failed")
+            reason = state.get("reason") or "workflow ended without execution state"
+            result = {
+                "case_id": state.get("case_id", "unknown"),
+                "pattern": state.get("pattern", "unknown"),
+                "status": status,
+                "reason": reason,
+                "goal": state.get("goal", ""),
+                "node_statuses": {},
+                "node_reasons": {},
+                "outputs": {},
+            }
+            return {"status": status, "reason": reason, "result": result}
+
+        status = _normalize_status(task_state.status)
+        reason = task_state.reason
+        if not reason:
+            if status == "completed":
+                reason = "all nodes completed successfully"
+            else:
+                # Should not happen because state machine requires reasons, but keep explicit.
+                reason = f"task ended with status '{status}' without explicit reason"
+
+        outputs = {nid: res.output for nid, res in task_state.results.items()}
+        result = {
+            "case_id": state.get("case_id", "unknown"),
+            "pattern": state.get("pattern", "unknown"),
+            "status": status,
+            "reason": reason,
+            "goal": state.get("goal", ""),
+            "node_statuses": {k: v.value for k, v in task_state.node_status.items()},
+            "node_reasons": dict(task_state.node_reasons),
+            "outputs": outputs,
+        }
+        return {"status": status, "reason": reason, "result": result}
+
+    def run_case(self, case: CaseSpec) -> WorkflowRunResult:
+        initial: WorkflowGraphState = {
+            "case_id": case.case_id,
+            "goal": case.goal,
+            "context": dict(case.context),
+        }
+        final = self._graph.invoke(initial)
+        payload = final.get("result") or {}
+        return WorkflowRunResult(
+            case_id=payload.get("case_id", case.case_id),
+            pattern=payload.get("pattern", case.pattern),
+            status=payload.get("status", "failed"),
+            reason=payload.get("reason", "missing workflow result"),
+            goal=payload.get("goal", case.goal),
+            node_statuses=payload.get("node_statuses", {}),
+            node_reasons=payload.get("node_reasons", {}),
+            outputs=payload.get("outputs", {}),
+        )
+
+    def run_case_id(self, case_id: str) -> WorkflowRunResult:
+        return self.run_case(get_case(case_id))
