@@ -1,0 +1,71 @@
+{
+  "families": {
+    "conflicting_information": {
+      "cases": [
+        "T05"
+      ],
+      "split": "validation"
+    },
+    "customer_market_research": {
+      "cases": [
+        "T02"
+      ],
+      "split": "train"
+    },
+    "execution_audit": {
+      "cases": [
+        "T24"
+      ],
+      "split": "test"
+    },
+    "failure_recovery": {
+      "cases": [
+        "T26"
+      ],
+      "split": "train"
+    },
+    "financial_calculation": {
+      "cases": [
+        "T06"
+      ],
+      "split": "train"
+    },
+    "financial_control": {
+      "cases": [
+        "T19"
+      ],
+      "split": "train"
+    },
+    "launch_and_security_risk": {
+      "cases": [
+        "T16"
+      ],
+      "split": "test"
+    },
+    "strategic_analysis": {
+      "cases": [
+        "T09"
+      ],
+      "split": "train"
+    },
+    "supplier_operations": {
+      "cases": [
+        "T03"
+      ],
+      "split": "train"
+    },
+    "workflow_planning": {
+      "cases": [
+        "T12"
+      ],
+      "split": "validation"
+    }
+  },
+  "ratios": {
+    "test": 0.2,
+    "train": 0.6,
+    "validation": 0.2
+  },
+  "seed": 20261128,
+  "type": "grouped_by_scenario_family"
+}

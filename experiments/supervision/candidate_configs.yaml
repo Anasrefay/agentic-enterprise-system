@@ -1,0 +1,21 @@
+# Versioned candidate configuration set for routing supervision.
+#
+# A candidate configuration is one selectable model tier. The model alias is
+# resolved through configs/models.yaml, so the concrete provider/model can be
+# upgraded without invalidating the supervision schema. Record the candidate
+# version in the dataset manifest to keep runs comparable.
+
+version: "candidates-v1"
+
+configs:
+  - config_id: low
+    model_alias: low
+    description: Fast, low-cost tier.
+
+  - config_id: medium
+    model_alias: medium
+    description: Balanced tier.
+
+  - config_id: high
+    model_alias: high
+    description: High-capability tier for complex or risky cases.

@@ -1,0 +1,52 @@
+# Scenario families for grouped routing supervision splits.
+#
+# Every task in experiments/dev_tasks.yaml belongs to exactly one family.
+# Families group semantically related scenarios (including cross-category
+# variants such as "calculate X" and "verify X") so that no near-duplicate
+# scenario can appear in both training and evaluation.
+#
+# The pipeline validates that this mapping is a partition of all task ids and
+# that every family lands in exactly one split.
+
+version: "1.0"
+
+families:
+  customer_market_research:
+    description: Market entry, expansion feasibility and missing-information research.
+    cases: [T01, T02, T04]
+
+  supplier_operations:
+    description: Supplier comparison and supplier reliability failures.
+    cases: [T03, T17]
+
+  conflicting_information:
+    description: Conflicting reports, dates and sources that must be reconciled.
+    cases: [T05, T23]
+
+  financial_calculation:
+    description: Quantitative calculations and arithmetic verification.
+    cases: [T06, T07, T08, T10, T21]
+
+  strategic_analysis:
+    description: Interpretation of ambiguous metrics and evidence-based recommendations.
+    cases: [T09, T25]
+
+  workflow_planning:
+    description: Plans, dependencies, schedules, completion checks and replanning.
+    cases: [T11, T12, T13, T14, T15, T22]
+
+  launch_and_security_risk:
+    description: Launch, privacy/security and dependency risk assessment.
+    cases: [T16, T18, T20]
+
+  financial_control:
+    description: Payment authorization and uncertain payment outcome recovery.
+    cases: [T19, T29]
+
+  execution_audit:
+    description: Verifying whether an action actually happened from execution logs.
+    cases: [T24]
+
+  failure_recovery:
+    description: Transient errors, empty results, missing inputs and partial workflows.
+    cases: [T26, T27, T28, T30]

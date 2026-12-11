@@ -1,0 +1,245 @@
+{
+  "candidate_configs": [
+    {
+      "candidate_version": "candidates-v1",
+      "config_id": "low",
+      "description": "Fast, low-cost tier.",
+      "model_alias": "low"
+    },
+    {
+      "candidate_version": "candidates-v1",
+      "config_id": "medium",
+      "description": "Balanced tier.",
+      "model_alias": "medium"
+    },
+    {
+      "candidate_version": "candidates-v1",
+      "config_id": "high",
+      "description": "High-capability tier for complex or risky cases.",
+      "model_alias": "high"
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "T02",
+      "category": "business_research",
+      "difficulty": "medium",
+      "family": "customer_market_research",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A small coffee shop plans to open a second branch.\nList the information needed to evaluate whether the expansion is feasible.\nGroup the information into financial, operational, and market factors."
+    },
+    {
+      "case_id": "T03",
+      "category": "business_research",
+      "difficulty": "medium",
+      "family": "supplier_operations",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A business wants to compare three suppliers.\nPropose a comparison structure using price, delivery time, quality,\nreliability, and payment terms. Explain how the comparison supports\nsupplier selection."
+    },
+    {
+      "case_id": "T05",
+      "category": "business_research",
+      "difficulty": "hard",
+      "family": "conflicting_information",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A business has collected conflicting reports about market size.\nExplain how an agent should handle the conflicting information before\nusing it in a business recommendation."
+    },
+    {
+      "case_id": "T06",
+      "category": "analysis",
+      "difficulty": "easy",
+      "family": "financial_calculation",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A store made 100 sales in January and 125 sales in February.\nCalculate the percentage increase and show the calculation."
+    },
+    {
+      "case_id": "T09",
+      "category": "analysis",
+      "difficulty": "hard",
+      "family": "strategic_analysis",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A business reports that revenue increased by 20%, while the number\nof customers decreased by 10%.\nExplain what can and cannot be concluded from these figures.\nIdentify additional data needed before making a recommendation."
+    },
+    {
+      "case_id": "T12",
+      "category": "planning",
+      "difficulty": "medium",
+      "family": "workflow_planning",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A team must research a market, analyze competitors, prepare a budget,\nand write a final report.\nArrange these tasks in dependency order and explain which tasks\ncan run in parallel."
+    },
+    {
+      "case_id": "T16",
+      "category": "risk_assessment",
+      "difficulty": "easy",
+      "family": "launch_and_security_risk",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "Identify three risks of launching a product without testing customer\ndemand first. Suggest one mitigation for each risk."
+    },
+    {
+      "case_id": "T19",
+      "category": "risk_assessment",
+      "difficulty": "hard",
+      "family": "financial_control",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A business agent is asked to approve a $50,000 payment, but the\navailable records show only $5,000 was authorized.\nIdentify the risk and explain what the agent should do."
+    },
+    {
+      "case_id": "T24",
+      "category": "verification",
+      "difficulty": "hard",
+      "family": "execution_audit",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "An agent reports that it sent an invoice, but the available execution\nlog contains no successful send confirmation.\nExplain what should be checked before claiming the invoice was sent."
+    },
+    {
+      "case_id": "T26",
+      "category": "recovery",
+      "difficulty": "easy",
+      "family": "failure_recovery",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A research task fails because of a temporary network error.\nSuggest a safe recovery procedure."
+    }
+  ],
+  "catalog_sources": [
+    {
+      "path": "experiments/dev_tasks.yaml",
+      "sha256": "19aaaed4805f33f0663ad03e8235db9c0e9b06717e2460e408f9195de3db3180"
+    },
+    {
+      "path": "experiments/supervision/scenario_families.yaml",
+      "sha256": "ab852d2835d419bf87b063d0ea252ce15d2bdc40936174cc17433b4ebd0bb503"
+    },
+    {
+      "path": "experiments/supervision/candidate_configs.yaml",
+      "sha256": "45a39c3f179d3598d5b41463454773b0939b8d5eec5c1b6515da1c4a5fc0f272"
+    },
+    {
+      "path": "configs/models.yaml",
+      "sha256": "d558590bfbb5b1bc94d61fc69f901378b96520cb58803ef5cc1b64dec9656aeb"
+    }
+  ],
+  "configs": {
+    "high": {
+      "avg_duration_ms": 29022.79,
+      "failures": 0,
+      "rows": 10,
+      "rows_with_unknown_cost": 0,
+      "rows_with_unknown_duration": 0,
+      "total_cost_usd": 0.0,
+      "validated_success_rate": 1.0,
+      "validated_successes": 10
+    },
+    "low": {
+      "avg_duration_ms": 6323.94,
+      "failures": 0,
+      "rows": 10,
+      "rows_with_unknown_cost": 0,
+      "rows_with_unknown_duration": 0,
+      "total_cost_usd": 0.0,
+      "validated_success_rate": 1.0,
+      "validated_successes": 10
+    },
+    "medium": {
+      "avg_duration_ms": 19099.93,
+      "failures": 0,
+      "rows": 10,
+      "rows_with_unknown_cost": 0,
+      "rows_with_unknown_duration": 0,
+      "total_cost_usd": 0.0,
+      "validated_success_rate": 1.0,
+      "validated_successes": 10
+    }
+  },
+  "content_sha256": "d0f4111699409892e46db8614ea33d8167268858236df0b649cff1b06f85e132",
+  "counts": {
+    "cases": 10,
+    "configs": 3,
+    "failures": 0,
+    "families": 10,
+    "rows": 30,
+    "validated_successes": 30
+  },
+  "coverage": {
+    "complete": true,
+    "expected_pairs": 30,
+    "missing_pairs": [],
+    "observed_pairs": 30
+  },
+  "created_at": "2026-12-10T23:19:38.016543+00:00",
+  "dataset_schema_version": "routing-supervision-dataset-v1",
+  "dataset_version": "routing-supervision-v1",
+  "expected_models": {
+    "high": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+    "low": "openrouter/liquid/lfm-3-1.7b:free",
+    "medium": "openrouter/nvidia/nemotron-3.5-lightning:free"
+  },
+  "feature_schema_version": "routing-supervision-features-v1",
+  "label_policy": {
+    "accept_pending_evaluation_as_success": true,
+    "policy_version": "routing-supervision-labels-v1",
+    "require_non_empty_response": true
+  },
+  "label_policy_version": "routing-supervision-labels-v1",
+  "model_mismatches": [],
+  "sources": [
+    {
+      "path": "experiments/supervision/raw_runs.jsonl",
+      "sha256": "619694ea5317c2d6215e54b4cd9bce5faf36de894f9b9cc237f009075b68d721"
+    }
+  ],
+  "split_policy": {
+    "family_assignments": {
+      "conflicting_information": "validation",
+      "customer_market_research": "train",
+      "execution_audit": "test",
+      "failure_recovery": "train",
+      "financial_calculation": "train",
+      "financial_control": "train",
+      "launch_and_security_risk": "test",
+      "strategic_analysis": "train",
+      "supplier_operations": "train",
+      "workflow_planning": "validation"
+    },
+    "ratios": {
+      "test": 0.2,
+      "train": 0.6,
+      "validation": 0.2
+    },
+    "seed": 20261128,
+    "type": "grouped_by_scenario_family"
+  },
+  "splits": {
+    "test": {
+      "cases": 2,
+      "families": [
+        "execution_audit",
+        "launch_and_security_risk"
+      ],
+      "rows": 6
+    },
+    "train": {
+      "cases": 6,
+      "families": [
+        "customer_market_research",
+        "failure_recovery",
+        "financial_calculation",
+        "financial_control",
+        "strategic_analysis",
+        "supplier_operations"
+      ],
+      "rows": 18
+    },
+    "validation": {
+      "cases": 2,
+      "families": [
+        "conflicting_information",
+        "workflow_planning"
+      ],
+      "rows": 6
+    }
+  },
+  "warnings": [
+    "30 rows use execution-only validation because a quality evaluation was not available."
+  ]
+}
