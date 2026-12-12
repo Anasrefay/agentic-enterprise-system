@@ -12,6 +12,7 @@ from knowledge.evidence import DEFAULT_TENANT_ID
 from knowledge.retrieve import MODES, Retriever
 
 GOLD = ROOT / "knowledge" / "gold_queries.yaml"
+HOLDOUT = ROOT / "knowledge" / "holdout_queries.yaml"
 RESULTS_FILE = ROOT / "experiments" / "retrieval_results.md"
 MAX_RANK = 5
 TOP_K = 3
@@ -97,7 +98,7 @@ def misses(rows):
     return [r for r in rows if r["answerable"] and r["rank"] != 1]
 
 
-def write_markdown(path, embedder_name, queries, rows_by_mode, results):
+def write_markdown(path, embedder_name, queries, rows_by_mode, results, holdout_queries, holdout_results):
     lines = [
         "# Retrieval results",
         "",
@@ -108,6 +109,12 @@ def write_markdown(path, embedder_name, queries, rows_by_mode, results):
         "## Overall",
         "",
         *overall_table(results),
+        "",
+        "## Holdout queries",
+        "",
+        f"{len(holdout_queries)} queries written before the no-answer cutoff was applied (see `knowledge/holdout_queries.yaml`).",
+        "",
+        *overall_table(holdout_results),
         "",
         "## By query type",
         "",
@@ -128,14 +135,18 @@ def main():
     retriever = Retriever(embedder=embedder)
     rows_by_mode = {mode: evaluate(retriever, queries, mode) for mode in MODES}
     results = {mode: summarize(rows) for mode, rows in rows_by_mode.items()}
+    holdout_queries = yaml.safe_load(HOLDOUT.read_text(encoding="utf-8"))["queries"]
+    holdout_results = {mode: summarize(evaluate(retriever, holdout_queries, mode)) for mode in MODES}
     print(f"embedder: {embedder.name}")
     print("\n".join(overall_table(results)))
+    print("\nholdout queries")
+    print("\n".join(overall_table(holdout_results)))
     if "-v" in sys.argv:
         for mode, rows in rows_by_mode.items():
             for r in misses(rows):
                 print(f"   {mode} {r['id']} ({r['type']}): rank {r['rank']}")
     if "--markdown" in sys.argv:
-        write_markdown(RESULTS_FILE, embedder.name, queries, rows_by_mode, results)
+        write_markdown(RESULTS_FILE, embedder.name, queries, rows_by_mode, results, holdout_queries, holdout_results)
         print(f"written: {RESULTS_FILE}")
 
 
