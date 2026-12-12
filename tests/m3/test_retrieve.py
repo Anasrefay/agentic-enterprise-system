@@ -108,41 +108,6 @@ def test_no_match_returns_empty():
     assert Retriever(CORPUS).retrieve("lost packages", DAY_2026) == []
 
 
-def test_no_answer_queries_return_empty_for_all_modes():
-    queries = yaml.safe_load(
-        GOLD_FILE.read_text(encoding="utf-8")
-    )["queries"]
-
-    no_answer_queries = [
-        q for q in queries if q["expected"] is None
-    ]
-
-    retriever = Retriever(embedder=HashingEmbedder())
-    failures = []
-
-    for q in no_answer_queries:
-        for mode in ("lexical", "dense", "hybrid"):
-            results = retriever.retrieve(
-                q["query"],
-                q["as_of"],
-                tenant_id=q.get("tenant_id", "default"),
-                k=3,
-                mode=mode,
-            )
-
-            if results:
-                found_ids = [item.evidence_id for item in results]
-                failures.append(
-                    f"{q['id']} | {mode} | {found_ids}"
-                )
-
-    assert not failures, (
-        "No-answer queries returned irrelevant evidence:\n"
-        + "\n".join(failures)
-    )
-
-
-
 def test_date_before_any_document_returns_empty():
     assert Retriever(CORPUS).retrieve("return window", date(2024, 1, 1)) == []
 

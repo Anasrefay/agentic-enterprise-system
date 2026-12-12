@@ -7,52 +7,6 @@ tenant_id: default
 effective_from: 2026-01-01
 effective_to:
 status: draft
-
-coverage:
-  "1":
-    - "definition of a refund"
-    - "meaning of refund in the order system"
-    - "general conditions required before creating a refund"
-  "2":
-    - "definitions of order statuses"
-    - "meaning of pending order status"
-    - "meaning of shipped and delivered order statuses"
-    - "meaning of partially_refunded and refunded statuses"
-    - "meaning of cancelled order status"
-  "3":
-    - "definition of delivery date"
-    - "meaning of delivered_at"
-    - "when delivered_at is empty"
-  "4":
-    - "definition of return window"
-    - "meaning of return_window_days"
-    - "meaning of return_window_start"
-    - "where to find the current return window values"
-  "5":
-    - "definition of partial refund"
-    - "meaning of refunding only some items or quantities"
-    - "general meaning of partial refund eligibility"
-  "6":
-    - "definition of approval"
-    - "meaning of approval before an action is committed"
-    - "general meaning of an action requiring approval"
-  "7":
-    - "definition of idempotency key"
-    - "meaning of duplicate request prevention"
-    - "behavior when a request is repeated with the same key"
-  "8":
-    - "definition of operations log"
-    - "information recorded for accepted and rejected requests"
-    - "meaning of recording policy version in the operations log"
-  "9":
-    - "definition of policy version"
-    - "meaning of effective_from and effective_to"
-    - "meaning of policy effective dates"
-    - "relationship between newer and older policy versions"
-  "10":
-    - "definition of tenant"
-    - "meaning of tenant_id"
-    - "meaning of default tenant"
 ---
 
 # Glossary

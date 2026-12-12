@@ -7,39 +7,6 @@ tenant_id: default
 effective_from: 2025-01-01
 effective_to: 2025-12-31
 status: superseded by version 2.0
-coverage:
-  "1": []
-  "2":
-    - "refund eligibility conditions"
-    - "eligible order statuses for refunds"
-    - "ineligible order statuses for refunds"
-    - "product returnability requirement"
-  "3":
-    - "return window duration in calendar days"
-    - "number of days allowed to return an item"
-    - "return window start date"
-    - "calculation of return deadline from ordered_at"
-    - "whether day 30 or day 31 is accepted"
-  "4":
-    - "refund amount calculation"
-    - "whether the refund is the full amount paid for the order"
-  "5":
-    - "whether partial refunds are allowed"
-    - "whether an order can be refunded partially"
-    - "full refund or no refund rule"
-  "6":
-    - "automatic refund approval threshold"
-    - "refunds that require approval"
-    - "whether refunds above 100 require approval"
-  "7":
-    - "what happens when a refund request is rejected"
-    - "recording refund rejection reasons"
-    - "recording policy version in the operations log"
-    - "whether a rejected refund changes the order"
-  "8":
-    - "duplicate refund requests"
-    - "idempotency key behavior"
-    - "preventing the same refund from being processed twice"
 ---
 
 # Refund Policy (Version 1.0)

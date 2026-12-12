@@ -127,24 +127,6 @@ def main():
     embedder = HashingEmbedder() if "--offline" in sys.argv else default_embedder()
     retriever = Retriever(embedder=embedder)
     rows_by_mode = {mode: evaluate(retriever, queries, mode) for mode in MODES}
-    for q in queries:
-        if q["expected"] is None:
-            print(f"\n{q['id']}: {q['query']}")
-
-            for mode in MODES:
-                found = retriever.retrieve(
-                    q["query"],
-                    q["as_of"],
-                    tenant_id=q.get("tenant_id", DEFAULT_TENANT_ID),
-                    k=3,
-                    mode=mode,
-                )
-
-                print(f"  {mode}:")
-                for e in found:
-                    print(f"    {e.evidence_id}")
-                if not found:
-                    print("    []")
     results = {mode: summarize(rows) for mode, rows in rows_by_mode.items()}
     print(f"embedder: {embedder.name}")
     print("\n".join(overall_table(results)))
