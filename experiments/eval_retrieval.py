@@ -104,7 +104,7 @@ def write_markdown(path, embedder_name, queries, rows_by_mode, results, holdout_
         "",
         f"Gold queries: {len(queries)} (see `knowledge/gold_queries.yaml`).",
         f"Embedder: `{embedder_name}`.",
-        "Rebuild with `python3 experiments/eval_retrieval.py --offline --markdown`.",
+        "Rebuild with `python3 experiments/eval_retrieval.py --markdown` (add `--offline` for the hashing embedder).",
         "",
         "## Overall",
         "",
