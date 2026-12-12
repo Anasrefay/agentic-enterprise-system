@@ -7,31 +7,6 @@ tenant_id: default
 effective_from: 2026-01-01
 effective_to:
 status: draft
-
-coverage:
-  "1": []
-  "2":
-    - "order lifecycle stages"
-    - "meaning and sequence of pending, shipped, and delivered statuses"
-    - "whether an order can move back to an earlier status"
-  "3":
-    - "meaning of shipped order status"
-    - "when an order is considered shipped"
-    - "whether shipped orders can be cancelled"
-    - "whether shipped orders can be refunded"
-    - "what happens to an order while it is shipped"
-  "4":
-    - "when an order becomes delivered"
-    - "when the delivery date is recorded"
-    - "meaning of delivered_at"
-    - "start date of the return window"
-    - "relationship between delivery date and return eligibility"
-  "5":
-    - "orders that have not been delivered"
-    - "whether an undelivered order has a delivery date"
-    - "refund eligibility before delivery"
-    - "why refund requests are rejected before delivery"
-
 ---
 
 # Shipping and Delivery Policy (Version 1.0)

@@ -7,28 +7,6 @@ tenant_id: default
 effective_from: 2026-01-01
 effective_to:
 status: draft
-
-coverage:
-  "1": []
-  "2":
-    - "orders eligible for cancellation"
-    - "whether a pending order can be cancelled"
-    - "order status required for cancellation"
-  "3":
-    - "orders that cannot be cancelled"
-    - "whether shipped orders can be cancelled"
-    - "whether delivered orders can be cancelled"
-    - "cancellation restrictions for refunded or partially refunded orders"
-    - "refund options after delivery"
-  "4":
-    - "effect of cancelling an order"
-    - "order status after cancellation"
-    - "whether a cancelled order can be refunded"
-  "5":
-    - "duplicate cancellation requests"
-    - "cancellation idempotency key behavior"
-    - "preventing the same cancellation from being processed twice"
-    - "result returned for repeated cancellation requests"
 ---
 
 # Order Cancellation Policy (Version 1.0)

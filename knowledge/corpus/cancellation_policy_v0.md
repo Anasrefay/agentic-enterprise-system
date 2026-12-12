@@ -7,20 +7,6 @@ tenant_id: default
 effective_from: 2025-01-01
 effective_to: 2025-12-31
 status: superseded by version 1.0
-coverage:
-  "1": []
-  "2":
-    - "orders eligible for cancellation"
-    - "whether pending orders can be cancelled"
-    - "whether shipped orders can be cancelled"
-  "3":
-    - "effect of cancelling an order"
-    - "order status after cancellation"
-    - "whether a cancelled order can be refunded"
-  "4":
-    - "duplicate cancellation requests"
-    - "cancellation idempotency behavior"
-    - "preventing the same cancellation request from being processed twice"
 ---
 
 # Order Cancellation Policy (Version 0.9)
