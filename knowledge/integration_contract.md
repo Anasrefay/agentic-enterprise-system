@@ -50,7 +50,7 @@ This contract says how policy evidence (M3) and business records (M4) connect wi
 - [Confirmed] `retrieve(query, as_of, tenant_id="default", k=5, mode="lexical") -> list[Evidence]` in `knowledge/retrieve.py`. `mode` is `lexical`, `dense` or `hybrid`.
 - [Proposed] Only evidence active on `as_of` is returned (the end date is inclusive), and only for the given tenant or `default`.
 - [Proposed] Supersession rule: when two versions of the same `doc_id` are both active, the one with the later `effective_from` wins. [Open] to be confirmed with Member 1.
-- [Proposed] If nothing answers the query, the list is empty (see gold queries q19 and q20).
+- [Confirmed] If no eligible section covers enough of the query words, the list is empty (see gold queries q19, q49 and q50). q20 still returns results; see `knowledge/DECISIONS.md`, section 10.
 - [Proposed] The caller passes the same date to `retrieve` (`as_of`) and to M4's `check_return_policy` (`today`).
 
 ## 8. Rejection reasons and policy sections

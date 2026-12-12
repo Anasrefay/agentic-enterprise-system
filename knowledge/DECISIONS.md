@@ -25,12 +25,12 @@ python3 experiments/eval_retrieval.py -v
 Hybrid has the best hit@3, so it is the better choice when the caller reads three results. The difference in hit@1 between modes is small on 46 queries and should not be treated as a ranking.
 
 ## 4. Reranker: not added
-A reranker is added only if it improves validation results enough to pay for its cost. It has not been measured, because the cross-encoder was not available where these results were produced. The gap it would have to close is hit@1 (30 of 46 for hybrid) while hit@3 is already 43 of 46. Run the same evaluation with a cross-encoder on top of hybrid and keep it only if hit@1 rises clearly without a drop in the other columns.
+A reranker is added only if it improves validation results enough to pay for its cost. It has not been measured, because the cross-encoder was not available where these results were produced. The gap it would have to close is hit@1 (30 of 46 for hybrid) while hit@3 is already 43 of 46. The holdout queries in section 10 are harder: hybrid reaches hit@1 2 of 8 and hit@3 4 of 8 on them, so the gold numbers overstate how well unseen questions are answered, and a reranker or the real embedder deserves a proper trial. Run the same evaluation with a cross-encoder on top of hybrid and keep it only if hit@1 rises clearly without a drop in the other columns.
 
 ## 5. Known weak spots
 - Conflict queries are the weakest group (hybrid hit@1: 2 of 9). Official text and wrong summary text use similar words, so wording alone does not separate them.
 - `customer-returns-guide:1.0:5` ranks first for q43 in lexical mode. The summary weight of 0.3 in `retrieve.py` is not enough there. `test_summary_documents_are_ranked_first_only_on_known_queries` lists q43 as the only allowed case, so a new case fails the test.
-- No-answer queries return results instead of an empty list (lexical 1 of 4 empty, dense and hybrid 0 of 4). The contract promises an empty list. Fix with a minimum score or a rule that a result must match the query terms in its title or text. Not done yet.
+- No-answer queries are now handled by the coverage gate in section 10. It removes 3 of the 4 gold no-answer queries and 8 of the 10 holdout ones. q20 ("How many days does standard delivery take?") and holdout h05 and h06 still return results, because their words ("days", "delivery", "ship", "order") really do appear in the policies. Only a semantic check can reject them.
 - Searching with a tool's error message is unreliable now that the corpus has an exchange policy. "No returnable items remaining." finds exchange-policy sections before refund-policy section 2. The reason-code table in `reason_codes.py` is the supported way to find the section for a rejection.
 
 ## 6. Which version is current
@@ -44,3 +44,21 @@ Documents added in this sprint describe rules without new numeric limits. Number
 
 ## 9. Test floors
 `test_retrieve.py` and `test_lexical.py` check minimum hit counts. They were raised from the 18-query values to values just below the 46-query measurements. When the corpus or queries change, re-measure and update them.
+
+## 10. No-answer gate
+`retrieve()` returns an empty list when no eligible section covers enough of the question. `knowledge/coverage.py` computes, for each eligible section, the share of the question's content words that the section contains. Each word counts by its idf weight, so rare words matter more, and a word that is in no section counts as the rarest. Words match if they are equal or one is a prefix of the other (at least 4 letters), so "statuses" matches "status". If the best section scores below `MIN_COVERAGE` (0.30), the result is empty. Ranking of queries that pass is unchanged, and `Retriever(min_coverage=0)` switches the gate off.
+
+The cutoff was chosen by one rule on the 50 gold queries before looking at anything else: the highest round value that loses no answerable gold query (0.30). `knowledge/holdout_queries.yaml` holds 18 queries (10 no-answer, 8 answerable) written before the gate was measured. Results at each cutoff:
+
+| cutoff | gold no-answer empty | gold answerable lost | holdout no-answer empty | holdout answerable lost |
+|---|---|---|---|---|
+| 0.00 (off) | 0/4 | 0/46 | 0/10 | 0/8 |
+| 0.15 | 1/4 | 0/46 | 1/10 | 0/8 |
+| 0.20 | 1/4 | 0/46 | 4/10 | 1/8 |
+| 0.25 | 1/4 | 0/46 | 7/10 | 1/8 |
+| **0.30** | **3/4** | **0/46** | **8/10** | **2/8** |
+| 0.35 | 3/4 | 1/46 | 8/10 | 3/8 |
+| 0.40 | 4/4 | 2/46 | 8/10 | 4/8 |
+
+The cost is visible on the holdout: two in-scope questions worded far from the policy text (h13 "while my parcel is still on its way", h17 "who has to agree to a large discount") are rejected. A question that uses none of the policy's words cannot be told apart from an off-topic one by word overlap. A semantic embedder or reranker is the way to recover those; re-run the table above with the real embedder before changing the cutoff.
+
