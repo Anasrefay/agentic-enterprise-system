@@ -8,6 +8,40 @@ effective_from: 2026-01-01
 effective_to:
 status: draft
 
+coverage:
+  "1": []
+  "2":
+    - "refund eligibility conditions"
+    - "eligible and ineligible order statuses for refunds"
+    - "product returnability requirement"
+    - "conditions required before accepting a refund"
+  "3":
+    - "return window duration in calendar days"
+    - "number of days allowed to return an item"
+    - "return window start date"
+    - "calculation of return deadline from delivered_at"
+    - "whether day 14 or day 15 is accepted"
+  "4":
+    - "refund amount calculation"
+    - "item unit price multiplied by returned quantity"
+    - "maximum refundable quantity"
+    - "deduction of previously refunded quantities"
+  "5":
+    - "partial refunds"
+    - "returning only some items from an order"
+    - "order status after partial or complete refunds"
+  "6":
+    - "refund approval requirement"
+    - "whether a refund can be executed without approval"
+  "7":
+    - "what happens when a refund request is rejected"
+    - "recording refund rejection reasons"
+    - "recording policy version in the operations log"
+    - "whether a rejected refund changes the order"
+  "8":
+    - "duplicate refund requests"
+    - "idempotency key behavior"
+    - "preventing the same refund from being processed twice"
 ---
 
 # Refund Policy (Version 2.0)

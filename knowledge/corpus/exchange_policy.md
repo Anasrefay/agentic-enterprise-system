@@ -7,6 +7,32 @@ tenant_id: default
 effective_from: 2026-01-01
 effective_to:
 status: draft
+
+coverage:
+  "1":
+    - "purpose of exchanging delivered items"
+    - "exchanging an original item for a replacement item"
+  "2":
+    - "order statuses eligible for exchange"
+    - "whether delivered orders can be exchanged"
+    - "whether partially refunded orders can be exchanged"
+    - "product returnability requirement for exchange"
+    - "exchange request timing within the refund policy return window"
+  "3":
+    - "how a customer exchange works"
+    - "returning the original item and receiving a replacement"
+    - "whether money moves when original and replacement items have the same price"
+  "4":
+    - "price difference between original and replacement items"
+    - "customer payment when replacement item costs more"
+    - "refund when replacement item costs less"
+    - "handling exchange price differences under the refund policy"
+  "5":
+    - "products that cannot be exchanged"
+    - "whether non-returnable products can be exchanged"
+  "6":
+    - "approval required for refunding an exchange price difference"
+    - "whether exchange price difference refunds follow normal refund approval rules"
 ---
 
 # Exchange Policy (Version 1.0)
