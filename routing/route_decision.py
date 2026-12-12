@@ -15,3 +15,4 @@ class RouteDecision:
 
     reason: str
     policy_version: str = "1.0"
+    reason_code: str = ""  # short machine-readable tag, e.g. "ml_selector"
