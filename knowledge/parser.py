@@ -41,7 +41,12 @@ def parse_document(path) -> list[Evidence]:
                 version=version,
                 effective_from=meta["effective_from"],
                 effective_to=meta.get("effective_to"),
-                metadata={"title": heading.group(2).strip(), "doc_title": meta["title"]},
+                metadata={
+                    "title": heading.group(2).strip(),
+                    "doc_title": meta["title"],
+                    "coverage": meta.get("coverage", {}).get(section_id, []),
+                },
+
             )
         )
     return items

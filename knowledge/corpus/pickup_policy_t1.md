@@ -7,9 +7,29 @@ tenant_id: T1
 effective_from: 2026-02-01
 effective_to:
 status: draft
+coverage:
+  "1": []
+  "2":
+    - "whether customers can collect orders from the shop"
+    - "collecting an order in person instead of waiting for delivery"
+    - "shop pickup availability"
+  "3":
+    - "identification required when collecting an order"
+    - "using the order number to collect an order"
+  "4":
+    - "order status after shop collection"
+    - "when a collected order becomes delivered"
+    - "recording delivered_at when an order is collected"
+    - "delivery date recorded on the collection date"
+  "5":
+    - "return window start date for collected orders"
+    - "when the return window starts after shop collection"
+    - "relationship between collection date and refund policy return window"
 ---
 
 # Shop Pickup Policy (Version 1.0)
+
+This policy explains how customers of this shop can collect an order in person.
 
 ## 1. Purpose
 This policy explains how customers of this shop can collect an order in person.

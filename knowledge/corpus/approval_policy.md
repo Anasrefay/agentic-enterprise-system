@@ -7,6 +7,41 @@ tenant_id: default
 effective_from: 2026-01-01
 effective_to:
 status: draft
+
+coverage:
+  "1": []
+  "2":
+    - "actions that require approval"
+    - "whether refunds need approval"
+    - "whether replenishment purchase orders need approval"
+    - "approval requirements before executing an action"
+  "3":
+    - "what an approval covers"
+    - "approval scope for a specific order"
+    - "items and quantities included in an approval"
+    - "approved amount and exact action"
+  "4":
+    - "when an approval becomes invalid"
+    - "whether an approval remains valid after an amount changes"
+    - "whether changing items or quantities invalidates approval"
+    - "whether changing order version invalidates approval"
+    - "whether changing policy version invalidates approval"
+    - "when a new approval is required"
+  "5":
+    - "who is authorized to approve an action"
+    - "approver role requirement"
+    - "same-tenant approval authorization"
+    - "whether the agent that prepared an action can approve it"
+  "6":
+    - "what happens when approval is refused"
+    - "whether a refused action is executed"
+    - "whether the order changes after approval refusal"
+  "7":
+    - "information recorded for each approval"
+    - "approver identity"
+    - "approval timestamp"
+    - "policy version recorded with approval"
+
 ---
 
 # Approval Policy (Version 1.0)
