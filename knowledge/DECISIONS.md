@@ -1,34 +1,45 @@
 # Knowledge decisions
 
-Numbers below come from `experiments/retrieval_results.md` (50 gold queries, hashing embedder, offline).
+Numbers below come from `experiments/eval_retrieval.py` (50 gold queries and 18 holdout queries). They were measured with both embedders; the tests and `--offline` runs use the hashing embedder so they stay the same on every machine.
 
 ## 1. Search engine: custom BM25 and numpy, not Qdrant or Docling
 The corpus is 15 markdown files with 90 sections. Scoring every section in memory is exact and fast at this size. Qdrant would add a service to run and a dependency for every teammate without improving results. Docling is for PDFs, and the corpus has none. The parser splits on numbered headings, so every chunk is one policy section with its own evidence ID.
 Revisit if the corpus grows to thousands of sections or if scanned PDFs are added.
 
 ## 2. Embedder
-`sentence-transformers/all-MiniLM-L6-v2` is the default. If it cannot load, `dense.py` falls back to a hashing embedder and prints a warning. The results file names the embedder used. All numbers in this repo so far were measured with the hashing embedder. Measure with MiniLM on a machine that has it before comparing modes for the final report:
+`sentence-transformers/all-MiniLM-L6-v2` is the default. If it cannot load, `dense.py` falls back to a hashing embedder and prints a warning. The results file names the embedder used. Run the evaluation with MiniLM for any number that goes into the report, and with `--offline` for the deterministic numbers the tests rely on:
 
 ```
 python3 experiments/eval_retrieval.py -v
+python3 experiments/eval_retrieval.py --offline -v
 ```
 
 ## 3. Modes
 `retrieve()` defaults to `mode="lexical"`. Callers who want hybrid must pass `mode="hybrid"`. Hybrid uses reciprocal rank fusion with k=60.
 
-| mode | hit@1 | hit@3 | MRR |
-|---|---|---|---|
-| lexical | 29/46 | 39/46 | 0.750 |
-| dense | 32/46 | 41/46 | 0.793 |
-| hybrid | 30/46 | 43/46 | 0.783 |
+Gold queries (46 answerable):
 
-Hybrid has the best hit@3, so it is the better choice when the caller reads three results. The difference in hit@1 between modes is small on 46 queries and should not be treated as a ranking.
+| mode | MiniLM hit@1 | MiniLM hit@3 | MiniLM MRR | offline hit@1 | offline hit@3 | offline MRR |
+|---|---|---|---|---|---|---|
+| lexical | 29/46 | 39/46 | 0.750 | 29/46 | 39/46 | 0.750 |
+| dense | 37/46 | 41/46 | 0.858 | 32/46 | 41/46 | 0.793 |
+| hybrid | 31/46 | 44/46 | 0.810 | 30/46 | 43/46 | 0.783 |
 
-## 4. Reranker: not added
-A reranker is added only if it improves validation results enough to pay for its cost. It has not been measured, because the cross-encoder was not available where these results were produced. The gap it would have to close is hit@1 (30 of 46 for hybrid) while hit@3 is already 43 of 46. The holdout queries in section 10 are harder: hybrid reaches hit@1 2 of 8 and hit@3 4 of 8 on them, so the gold numbers overstate how well unseen questions are answered, and a reranker or the real embedder deserves a proper trial. Run the same evaluation with a cross-encoder on top of hybrid and keep it only if hit@1 rises clearly without a drop in the other columns.
+Holdout queries (8 answerable):
+
+| mode | MiniLM hit@1 | MiniLM hit@3 | MiniLM MRR | offline hit@1 | offline hit@3 | offline MRR |
+|---|---|---|---|---|---|---|
+| lexical | 1/8 | 5/8 | 0.358 | 1/8 | 5/8 | 0.358 |
+| dense | 2/8 | 4/8 | 0.406 | 2/8 | 3/8 | 0.344 |
+| hybrid | 2/8 | 6/8 | 0.500 | 2/8 | 4/8 | 0.354 |
+
+With MiniLM, dense has the best hit@1 and MRR on the gold queries, and hybrid has the best hit@3 on both sets. Lexical is the weakest on every column, so callers should pass `mode="hybrid"` when they read several results. Changing the default mode to hybrid is a decision for M1, because it makes every default call load the embedding model. The holdout set has only 8 answerable queries, so a difference of one or two queries between modes is not a ranking.
+
+## 4. Reranker: not added yet, now worth trying
+A reranker is added only if it improves validation results enough to pay for its cost. It has not been tried. The case for trying it is the gap between hit@1 and hit@3 with MiniLM: on the gold queries hybrid is 31 of 46 against 44 of 46, and on the holdout it is 2 of 8 against 6 of 8. The right section is usually in the top three but often not first. Run a cross-encoder over the top five of hybrid and keep it only if hit@1 rises clearly on both query sets without a drop in hit@3 or the no-answer columns.
 
 ## 5. Known weak spots
-- Conflict queries are the weakest group (hybrid hit@1: 2 of 9). Official text and wrong summary text use similar words, so wording alone does not separate them.
+- Conflict queries are the weakest group (hybrid hit@1 with the offline embedder: 2 of 9). Official text and wrong summary text use similar words, so wording alone does not separate them.
 - `customer-returns-guide:1.0:5` ranks first for q43 in lexical mode. The summary weight of 0.3 in `retrieve.py` is not enough there. `test_summary_documents_are_ranked_first_only_on_known_queries` lists q43 as the only allowed case, so a new case fails the test.
 - No-answer queries are now handled by the coverage gate in section 10. It removes 3 of the 4 gold no-answer queries and 8 of the 10 holdout ones. q20 ("How many days does standard delivery take?") and holdout h05 and h06 still return results, because their words ("days", "delivery", "ship", "order") really do appear in the policies. Only a semantic check can reject them.
 - Searching with a tool's error message is unreliable now that the corpus has an exchange policy. "No returnable items remaining." finds exchange-policy sections before refund-policy section 2. The reason-code table in `reason_codes.py` is the supported way to find the section for a rejection.
