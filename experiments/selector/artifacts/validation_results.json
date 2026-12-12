@@ -1,0 +1,193 @@
+{
+  "n_cases": 8,
+  "n_rows": 24,
+  "mask_rate": 0.041666666666666664,
+  "policies": {
+    "rule_based": {
+      "n_cases": 8,
+      "success_rate": 0.25,
+      "expected_cost_usd": 0.0,
+      "n_cost_known": 2,
+      "fallback_rate": 0.0,
+      "blocked_rate": 0.0,
+      "choices": {
+        "high": 5,
+        "medium": 3
+      },
+      "mask_rate": 0.041666666666666664
+    },
+    "query_only_heuristic": {
+      "n_cases": 8,
+      "success_rate": 0.25,
+      "expected_cost_usd": 0.0,
+      "n_cost_known": 2,
+      "fallback_rate": 0.0,
+      "blocked_rate": 0.0,
+      "choices": {
+        "medium": 4,
+        "high": 4
+      },
+      "mask_rate": 0.041666666666666664
+    },
+    "query_only_ml": {
+      "n_cases": 8,
+      "success_rate": 0.875,
+      "expected_cost_usd": 0.0,
+      "n_cost_known": 7,
+      "fallback_rate": 0.0,
+      "blocked_rate": 0.0,
+      "choices": {
+        "low": 7,
+        "medium": 1
+      },
+      "brier": 0.22627858132975878,
+      "ece": 0.19408947964238732,
+      "brier_uncalibrated": 0.2034816482463966,
+      "ece_uncalibrated": 0.15759913007800003,
+      "mask_rate": 0.041666666666666664
+    },
+    "stepwise_ml": {
+      "n_cases": 8,
+      "success_rate": 0.875,
+      "expected_cost_usd": 0.0,
+      "n_cost_known": 7,
+      "fallback_rate": 0.0,
+      "blocked_rate": 0.0,
+      "choices": {
+        "low": 7,
+        "medium": 1
+      },
+      "brier": 0.22627858132975875,
+      "ece": 0.19408947964238732,
+      "brier_uncalibrated": 0.20348164824640022,
+      "ece_uncalibrated": 0.15759913007801027,
+      "mask_rate": 0.041666666666666664
+    }
+  },
+  "tuned": {
+    "query_only": {
+      "lambda_c": 0.0,
+      "tau_prob": 0.5,
+      "tau_margin": 0.02,
+      "lambda_is_degenerate": true,
+      "calibration": "sigmoid_grouped_cv_3_folds"
+    },
+    "stepwise": {
+      "lambda_c": 0.0,
+      "tau_prob": 0.5,
+      "tau_margin": 0.02,
+      "lambda_is_degenerate": true,
+      "calibration": "sigmoid_grouped_cv_3_folds"
+    }
+  },
+  "reliability_points": {
+    "query_only": {
+      "calibrated": {
+        "brier": 0.22627858132975878,
+        "ece": 0.19408947964238732,
+        "points": [
+          [
+            0.5125129247270225,
+            0.18181818181818182,
+            11
+          ],
+          [
+            0.6812974488922471,
+            0.75,
+            12
+          ],
+          [
+            0.803925273872987,
+            1.0,
+            1
+          ]
+        ]
+      },
+      "uncalibrated": {
+        "brier": 0.2034816482463966,
+        "ece": 0.15759913007800003,
+        "points": [
+          [
+            0.04832366884098523,
+            0.0,
+            3
+          ],
+          [
+            0.2421519747588566,
+            0.3333333333333333,
+            3
+          ],
+          [
+            0.47920280186840314,
+            0.25,
+            4
+          ],
+          [
+            0.687943592810361,
+            0.5,
+            4
+          ],
+          [
+            0.9695278460910559,
+            0.8,
+            10
+          ]
+        ]
+      }
+    },
+    "stepwise": {
+      "calibrated": {
+        "brier": 0.22627858132975875,
+        "ece": 0.19408947964238732,
+        "points": [
+          [
+            0.5125129247270225,
+            0.18181818181818182,
+            11
+          ],
+          [
+            0.6812974488922471,
+            0.75,
+            12
+          ],
+          [
+            0.803925273872987,
+            1.0,
+            1
+          ]
+        ]
+      },
+      "uncalibrated": {
+        "brier": 0.20348164824640022,
+        "ece": 0.15759913007801027,
+        "points": [
+          [
+            0.04832366884100072,
+            0.0,
+            3
+          ],
+          [
+            0.24215197475888672,
+            0.3333333333333333,
+            3
+          ],
+          [
+            0.47920280186842773,
+            0.25,
+            4
+          ],
+          [
+            0.6879435928104002,
+            0.5,
+            4
+          ],
+          [
+            0.9695278460910594,
+            0.8,
+            10
+          ]
+        ]
+      }
+    }
+  }
+}
