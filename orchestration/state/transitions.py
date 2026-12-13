@@ -17,9 +17,10 @@ TASK_TRANSITIONS: dict[TaskStatus, frozenset[TaskStatus]] = {
 NODE_TRANSITIONS: dict[NodeStatus, frozenset[NodeStatus]] = {
     N.PENDING: frozenset({N.READY, N.BLOCKED}),
     N.READY: frozenset({N.RUNNING, N.AWAITING_APPROVAL, N.BLOCKED}),
-    N.AWAITING_APPROVAL: frozenset({N.READY, N.BLOCKED}),  # approved -> READY
+    N.AWAITING_APPROVAL: frozenset({N.READY, N.BLOCKED}),
     N.RUNNING: frozenset({N.COMPLETED, N.FAILED, N.BLOCKED}),
-    N.COMPLETED: frozenset(),
+    N.COMPLETED: frozenset({N.INVALIDATED}),
+    N.INVALIDATED: frozenset({N.PENDING}),
     N.FAILED: frozenset(),
     N.BLOCKED: frozenset(),
 }

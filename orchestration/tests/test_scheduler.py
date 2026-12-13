@@ -19,14 +19,17 @@ from orchestration.scheduler.stubs import build_stub_graph, echo_runner
 from orchestration.state.state_machine import load_plan
 
 
-def N(i, *deps, approval=False):
+def N(i,*deps,approval=False,side_effect_class=None,resource_key=None,):
     return PlanNode(
         node_id=i,
         role="stub",
         instruction=i,
         depends_on=deps,
         output_schema={"type": "object"},
-        side_effect_class="write" if approval else "read",
+        side_effect_class=(
+            side_effect_class or ("write" if approval else "read")
+        ),
+        resource_key=resource_key,
         requires_approval=approval,
     )
 
@@ -264,3 +267,53 @@ def test_executor_rejects_terminal_task():
     run(s)
     with pytest.raises(ExecutorError):
         run(s)
+
+def test_writes_to_same_resource_are_serialized():
+    async def probe():
+        cur = peak = 0
+
+        async def runner(node, state):
+            nonlocal cur, peak
+            cur += 1
+            peak = max(peak, cur)
+            await asyncio.sleep(0.03)
+            cur -= 1
+            return StepResult.ok(node.node_id)
+
+        nodes = [
+            N("w1", side_effect_class="write", resource_key="order:123"),
+            N("w2", side_effect_class="write", resource_key="order:123"),
+        ]
+
+        state = make_state(nodes)
+        await Executor(runner).run(state)
+
+        assert state.status is TaskStatus.COMPLETED
+        return peak
+
+    assert asyncio.run(probe()) == 1
+
+def test_writes_to_different_resources_run_concurrently():
+    async def probe():
+        cur = peak = 0
+
+        async def runner(node, state):
+            nonlocal cur, peak
+            cur += 1
+            peak = max(peak, cur)
+            await asyncio.sleep(0.03)
+            cur -= 1
+            return StepResult.ok(node.node_id)
+
+        nodes = [
+            N("w1", side_effect_class="write", resource_key="order:123"),
+            N("w2", side_effect_class="write", resource_key="order:456"),
+        ]
+
+        state = make_state(nodes)
+        await Executor(runner).run(state)
+
+        assert state.status is TaskStatus.COMPLETED
+        return peak
+
+    assert asyncio.run(probe()) == 2
