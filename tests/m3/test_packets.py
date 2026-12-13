@@ -1,8 +1,10 @@
 import pytest
 
+from knowledge.evidence import Authority
 from knowledge.fact import FactRecord, FactSource
 from knowledge.ledger import FactLedger
 from knowledge.packets import ROLE_SOURCES, Role, build_packet, missing_protected, stale_for
+from knowledge.parser import load_corpus
 
 CONSTRAINTS = ["customer wants a partial refund", "refund must go to the original card"]
 APPROVALS = ["approval:AP-7"]
@@ -33,7 +35,7 @@ def ids(packet):
 
 
 def test_roles_receive_different_facts(ledger):
-    assert ids(build_packet(ledger, Role.SUPPORT)) == {"order", "window"}
+    assert ids(build_packet(ledger, Role.SUPPORT)) == {"order", "window", "ship"}
     assert ids(build_packet(ledger, Role.OPERATIONS)) == {"order", "stock", "ship"}
     assert ids(build_packet(ledger, Role.FINANCE)) == {"order", "refund", "window"}
     assert ids(build_packet(ledger, Role.SALES)) == {"order", "stock"}
@@ -117,3 +119,22 @@ def test_stale_packet_detected_after_revision(ledger):
 
 def test_every_role_has_sources():
     assert set(ROLE_SOURCES) == set(Role)
+
+
+def test_every_non_summary_policy_document_reaches_at_least_one_role():
+    documents = {e.doc_id for e in load_corpus() if e.authority is not Authority.SUMMARY}
+    reachable = set().union(*ROLE_SOURCES.values())
+    assert documents <= reachable
+
+
+def test_summary_documents_never_reach_a_role():
+    summaries = {e.doc_id for e in load_corpus() if e.authority is Authority.SUMMARY}
+    reachable = set().union(*ROLE_SOURCES.values())
+    assert not summaries & reachable
+
+
+def test_approval_policy_fact_reaches_support_and_finance(ledger):
+    ledger.add(fact("approval", "approval-policy:1.0:4", FactSource.EVIDENCE))
+    assert "approval" in ids(build_packet(ledger, Role.SUPPORT))
+    assert "approval" in ids(build_packet(ledger, Role.FINANCE))
+    assert "approval" not in ids(build_packet(ledger, Role.SALES))

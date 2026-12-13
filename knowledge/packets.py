@@ -18,11 +18,24 @@ class Role(str, Enum):
 
 
 ROLE_SOURCES: dict[Role, frozenset[str]] = {
-    Role.SUPPORT: frozenset({"customers", "orders", "refund-policy", "cancellation-policy", "glossary"}),
-    Role.SALES: frozenset({"customers", "products", "orders", "order_items"}),
-    Role.OPERATIONS: frozenset({"orders", "order_items", "products", "shipping-policy"}),
-    Role.FINANCE: frozenset({"orders", "order_items", "refunds", "refund_items", "invoices",
-                             "ledger_entries", "business_rules", "refund-policy"}),
+    Role.SUPPORT: frozenset({
+        "customers", "orders", "refund-policy", "cancellation-policy", "glossary",
+        "exchange-policy", "approval-policy", "shipping-policy", "pickup-policy",
+        "tenant-data-policy",
+    }),
+    Role.SALES: frozenset({
+        "customers", "products", "orders", "order_items", "quote-policy",
+        "inventory-policy", "exchange-policy", "tenant-data-policy",
+    }),
+    Role.OPERATIONS: frozenset({
+        "orders", "order_items", "products", "shipping-policy", "inventory-policy",
+        "replenishment-policy", "approval-policy", "pickup-policy", "tenant-data-policy",
+    }),
+    Role.FINANCE: frozenset({
+        "orders", "order_items", "refunds", "refund_items", "invoices", "ledger_entries",
+        "business_rules", "refund-policy", "approval-policy", "quote-policy",
+        "replenishment-policy", "tenant-data-policy",
+    }),
 }
 
 
