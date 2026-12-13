@@ -77,10 +77,12 @@ def make_decision(node: PlanNode) -> RouteDecision:
 
 async def model_node_runner(
     node: PlanNode,
-    state: TaskState
+    state: TaskState,
+    decision: RouteDecision | None = None,
 ) -> StepResult:
 
-    decision = make_decision(node)
+    if decision is None:
+        decision = make_decision(node)
 
     previous_results = {
         dep: state.results[dep].output

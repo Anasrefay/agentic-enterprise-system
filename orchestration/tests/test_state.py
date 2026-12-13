@@ -11,6 +11,7 @@ from orchestration.contracts.task_state import (
 )
 from orchestration.scheduler.dependencies import CycleError
 from orchestration.state.state_machine import (
+    invalidate_downstream,
     load_plan,
     start,
     transition_node,
@@ -151,3 +152,99 @@ def test_load_plan_rejected_when_running():
     start(s)
     with pytest.raises(IllegalTransition):
         load_plan(s, [N("a")])
+
+def test_invalidate_downstream_resets_completed_descendants():
+    s = fresh()
+
+    load_plan(s, [
+        N("a"),
+        N("b", "a"),
+        N("c", "b"),
+        N("unrelated"),
+    ])
+    start(s)
+
+    # Complete all nodes.
+    for node_id in ("a", "b", "c", "unrelated"):
+        transition_node(s, node_id, NodeStatus.READY)
+        transition_node(s, node_id, NodeStatus.RUNNING)
+        transition_node(s, node_id, NodeStatus.COMPLETED)
+
+    # Simulate previous results and approvals.
+    s.results["b"] = None
+    s.results["c"] = None
+    s.attempts["b"] = 1
+    s.attempts["c"] = 1
+    s.approvals["b"] = True
+    s.approvals["c"] = True
+
+    invalidated = invalidate_downstream(
+        s,
+        source_node_id="a",
+        reason="authoritative order data changed",
+    )
+
+    assert invalidated == ["b", "c"]
+
+    assert s.node_status["a"] is NodeStatus.COMPLETED
+    assert s.node_status["b"] is NodeStatus.PENDING
+    assert s.node_status["c"] is NodeStatus.PENDING
+
+    # Unrelated node must remain completed.
+    assert s.node_status["unrelated"] is NodeStatus.COMPLETED
+
+    # Old data must be removed.
+    assert "b" not in s.results
+    assert "c" not in s.results
+    assert "b" not in s.attempts
+    assert "c" not in s.attempts
+    assert "b" not in s.approvals
+    assert "c" not in s.approvals
+
+    # Both transitions must be recorded in history.
+    b_transitions = [
+        (h.from_status, h.to_status)
+        for h in s.history
+        if h.scope == "node" and h.target_id == "b"
+    ]
+
+    assert b_transitions[-2:] == [
+        ("completed", "invalidated"),
+        ("invalidated", "pending"),
+    ]
+
+
+def test_invalidate_downstream_rejects_unknown_source():
+    s = fresh()
+    load_plan(s, [N("a")])
+    start(s)
+
+    with pytest.raises(KeyError):
+        invalidate_downstream(s, "unknown", "data changed")
+
+
+def test_invalidate_downstream_requires_reason():
+    s = fresh()
+    load_plan(s, [N("a"), N("b", "a")])
+    start(s)
+
+    with pytest.raises(ValueError):
+        invalidate_downstream(s, "a", "  ")
+
+
+def test_invalidate_downstream_rejects_running_descendant():
+    s = fresh()
+    load_plan(s, [N("a"), N("b", "a")])
+    start(s)
+
+    transition_node(s, "a", NodeStatus.READY)
+    transition_node(s, "a", NodeStatus.RUNNING)
+    transition_node(s, "a", NodeStatus.COMPLETED)
+
+    transition_node(s, "b", NodeStatus.READY)
+    transition_node(s, "b", NodeStatus.RUNNING)
+
+    with pytest.raises(IllegalTransition):
+        invalidate_downstream(s, "a", "data changed")
+
+    assert s.node_status["b"] is NodeStatus.RUNNING

@@ -15,6 +15,7 @@ class PlanNode(BaseModel):
     output_schema: dict[str, Any]
     preconditions: list[str] = Field(default_factory=list)
     side_effect_class: Literal["read", "write", "none"]
+    resource_key: str | None = None
     requires_approval: bool = False
     params: dict[str, Any] = Field(default_factory=dict)
 

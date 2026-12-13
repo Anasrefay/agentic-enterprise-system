@@ -54,6 +54,7 @@ def _base_node(
     side_effect_class: str = "read",
     requires_approval: bool = False,
     preconditions: list[str] | None = None,
+    resource_key: str | None = None,
 ) -> PlanNode:
     return PlanNode(
         node_id=node_id,
@@ -66,6 +67,7 @@ def _base_node(
         preconditions=preconditions or [],
         side_effect_class=side_effect_class,  # type: ignore[arg-type]
         requires_approval=requires_approval,
+        resource_key=resource_key,
         params=params,
     )
 
@@ -143,30 +145,71 @@ class StructuredPlanner:
                 "properties": {"order": {"type": "object"}},
                 "required": ["order"],
             },
-            params={"pattern": "sequential_specialist", "workflow": workflow, "step": "collect_order", "order_id": order_id},
+            params={
+                "pattern": "sequential_specialist",
+                "workflow": workflow,
+                "step": "collect_order",
+                "order_id": order_id,
+            },
         )
+
         assess = _base_node(
             node_id="assess_policy",
             role="Policy",
-            instruction=f"Assess refund policy eligibility for {order_id} using collected facts.",
+            instruction=f"Assess refund policy eligibility for {order_id}.",
             depends_on=("collect_order",),
             input_refs=["collect_order"],
             output_schema={
                 "type": "object",
-                "properties": {"eligible": {"type": "boolean"}, "reason": {"type": "string"}},
+                "properties": {
+                    "eligible": {"type": "boolean"},
+                    "reason": {"type": "string"},
+                },
                 "required": ["eligible", "reason"],
             },
-            params={"pattern": "sequential_specialist", "workflow": workflow, "step": "assess_policy", "order_id": order_id},
+            params={
+                "pattern": "sequential_specialist",
+                "workflow": workflow,
+                "step": "assess_policy",
+                "order_id": order_id,
+            },
         )
-        compose = _base_node(
-            node_id="compose_decision",
-            role="Support",
-            instruction=f"Compose a final refund decision for {order_id}. Goal: {goal}",
+
+        prepare = _base_node(
+            node_id="prepare_refund",
+            role="RefundSpecialist",
+            instruction=f"Prepare the refund calculation for order {order_id}.",
             depends_on=("assess_policy",),
             input_refs=["collect_order", "assess_policy"],
             output_schema={
                 "type": "object",
-                "properties": {"decision": {"type": "string"}, "reason": {"type": "string"}},
+                "properties": {
+                    "prepared": {"type": "boolean"},
+                    "refund_amount": {"type": "number"},
+                    "currency": {"type": "string"},
+                },
+                "required": ["prepared"],
+            },
+            params={
+                "pattern": "sequential_specialist",
+                "workflow": workflow,
+                "step": "prepare_refund",
+                "order_id": order_id,
+            },
+        )
+
+        compose = _base_node(
+            node_id="compose_decision",
+            role="Support",
+            instruction=f"Compose the refund decision for {order_id}. Goal: {goal}",
+            depends_on=("prepare_refund",),
+            input_refs=["collect_order", "assess_policy", "prepare_refund"],
+            output_schema={
+                "type": "object",
+                "properties": {
+                    "decision": {"type": "string"},
+                    "reason": {"type": "string"},
+                },
                 "required": ["decision", "reason"],
             },
             params={
@@ -176,12 +219,38 @@ class StructuredPlanner:
                 "order_id": order_id,
                 "require_approval": require_approval,
             },
-            requires_approval=require_approval,
         )
+
+        commit = _base_node(
+            node_id="commit_refund",
+            role="RefundExecutor",
+            instruction=f"Commit the approved refund for order {order_id}.",
+            depends_on=("compose_decision",),
+            input_refs=["prepare_refund", "compose_decision"],
+            output_schema={
+                "type": "object",
+                "properties": {
+                    "success": {"type": "boolean"},
+                    "refund_id": {"type": "string"},
+                    "status": {"type": "string"},
+                },
+                "required": ["success"],
+            },
+            params={
+                "pattern": "sequential_specialist",
+                "workflow": workflow,
+                "step": "commit_refund",
+                "order_id": order_id,
+            },
+            side_effect_class="write",
+            requires_approval=require_approval,
+            resource_key=f"order:{order_id}",
+        )
+
         return Plan(
             plan_id=f"sequential_{workflow}_{order_id}",
-            nodes=[collect, assess, compose],
-            description="Sequential specialist refund assessment",
+            nodes=[collect, assess, prepare, compose, commit],
+            description="Sequential refund assessment and execution",
         )
 
     def _parallel_read(self, *, goal: str, context: Mapping[str, Any]) -> Plan:
