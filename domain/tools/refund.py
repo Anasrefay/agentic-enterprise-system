@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 from uuid import uuid4
 import hashlib
@@ -445,7 +445,7 @@ def commit_refund(session: Session, prepared_refund: dict, approved: bool, idemp
 
     operation_id = str(uuid4())
     refund_id = str(uuid4())
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
 
     operation = Operation(
         operation_id=operation_id,

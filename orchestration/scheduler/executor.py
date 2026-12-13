@@ -14,8 +14,12 @@ from orchestration.contracts.plan_node import PlanNode
 from orchestration.contracts.step_result import StepResult, StepStatus
 from orchestration.contracts.task_state import NodeStatus, TaskState, TaskStatus
 from orchestration.scheduler.dag import DAG
-from orchestration.state.state_machine import start, transition_node, transition_task
-
+from orchestration.state.state_machine import (
+    start,
+    transition_node,
+    transition_task,
+    update_authoritative_facts,
+)
 
 class NodeRunner(Protocol):
     async def __call__(self, node: PlanNode, state: TaskState) -> StepResult: ...
@@ -46,6 +50,7 @@ class Executor:
         self._runner = runner
         self._gate = approval_gate
         self._max_parallel = max_parallel
+        self._resource_locks: dict[str, asyncio.Lock] = {}
 
     async def run(self, state: TaskState) -> TaskState:
         """Drive the task to a terminal state: COMPLETED, BLOCKED or FAILED."""
@@ -72,6 +77,11 @@ class Executor:
                 self._apply(state, dag, nid, result)
 
         self._finalize(state)
+
+        close_runner = getattr(self._runner, "close", None)
+        if callable(close_runner):
+            close_runner(state)
+
         return state
 
     # ---- steps -------------------------------------------------------
@@ -96,36 +106,70 @@ class Executor:
         self._block_descendants(state, dag, nid, "blocked")
         return False
 
-    async def _execute(self, state: TaskState, node: PlanNode,
-                       sem: asyncio.Semaphore) -> StepResult:
-        c = state.request.constraints
-        result: StepResult | None = None
-        for attempt in range(1, c.max_retries + 2):
-            async with sem:
+    async def _execute(self,state: TaskState,node: PlanNode,sem: asyncio.Semaphore,) -> StepResult:
+        async def run_with_retry() -> StepResult:
+            last_result: StepResult | None = None
+
+            for attempt in range(1, state.request.constraints.max_retries + 2):
                 try:
                     result = await asyncio.wait_for(
-                        self._runner(node, state), timeout=c.node_timeout_s)
+                        self._runner(node, state),
+                        timeout=state.request.constraints.node_timeout_s,
+                    )
+
                     if result.node_id != node.node_id:
-                        result = StepResult.failed(
-                            node.node_id,
-                            f"runner returned result for '{result.node_id}'")
+                        raise ExecutorError(
+                            f"runner returned result for '{result.node_id}' "
+                            f"while executing '{node.node_id}'"
+                        )
+
+                    result = result.model_copy(update={"attempt": attempt})
+
+                    if result.status is not StepStatus.FAILED:
+                        return result
+
+                    last_result = result
+
                 except asyncio.TimeoutError:
-                    result = StepResult.failed(
-                        node.node_id, f"timeout after {c.node_timeout_s}s")
+                    last_result = StepResult(
+                        node_id=node.node_id,
+                        status=StepStatus.FAILED,
+                        reason="timeout: execution exceeded node timeout",
+                        attempt=attempt,
+                    )
+
                 except Exception as exc:
-                    result = StepResult.failed(
-                        node.node_id, f"{type(exc).__name__}: {exc}")
-            if result.status is not StepStatus.FAILED:
-                break  # SUCCESS or BLOCKED: no retry
-        assert result is not None
-        return result.model_copy(update={"attempt": attempt})
+                    last_result = StepResult(
+                        node_id=node.node_id,
+                        status=StepStatus.FAILED,
+                        reason=f"{type(exc).__name__}: {exc}",
+                        attempt=attempt,
+                    )
+
+            assert last_result is not None
+            return last_result
+
+        async with sem:
+            if node.side_effect_class == "write" and node.resource_key:
+                lock = self._resource_locks.setdefault(
+                    node.resource_key,
+                    asyncio.Lock(),
+                )
+                async with lock:
+                    return await run_with_retry()
+
+            return await run_with_retry()
 
     def _apply(self, state: TaskState, dag: DAG, nid: str, result: StepResult) -> None:
         state.results[nid] = result
         state.attempts[nid] = result.attempt
+
         new = _STATUS_MAP[result.status]
         transition_node(state, nid, new, result.reason)
-        if new is not NodeStatus.COMPLETED:
+
+        if new is NodeStatus.COMPLETED:
+            update_authoritative_facts(state,source_node_id=nid,facts=result.facts,)
+        else:
             self._block_descendants(state, dag, nid, new.value)
 
     @staticmethod
