@@ -13,3 +13,7 @@ sqlalchemy
 # Knowledge retrieval
 numpy
 sentence-transformers
+
+# Orchestration workflow
+langgraph
+grandalf

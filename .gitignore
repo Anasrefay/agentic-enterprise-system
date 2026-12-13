@@ -1,4 +1,4 @@
-# Python
+﻿# Python
 __pycache__/
 *.py[cod]
 *$py.class
@@ -50,3 +50,6 @@ Thumbs.db
 *.log
 *.sqlite
 *.sqlite3
+
+# GitHub local folder/config
+.github/
