@@ -19,13 +19,22 @@ class StepStatus(str, Enum):
     BLOCKED = "blocked"  # cannot proceed (missing input, policy...): no retry
 
 
-class Fact(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
 
+class Fact(BaseModel):
+    model_config = ConfigDict(extra="forbid",frozen=True,str_strip_whitespace=True,)
+    key: str | None = None
     claim: str = Field(min_length=1)
-    source: str = Field(min_length=1)  # url / doc id / node id
+    source: str = Field(min_length=1)
     confidence: float = Field(ge=0.0, le=1.0)
     evidence: str | None = None
+    authoritative: bool = False
+
+    @model_validator(mode="after")
+    def _check_authoritative_identity(self) -> "Fact":
+        if self.authoritative and not self.key:
+            raise ValueError("authoritative facts require a stable key")
+        return self
+
 
 
 class StepResult(BaseModel):
