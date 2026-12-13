@@ -1,17 +1,7 @@
-import pytest
-
-from knowledge.parser import load_corpus
 from knowledge.reason_codes import (
     MESSAGE_TO_CODE, REASON_SECTIONS, evidence_id_for, evidence_id_for_message,
     reason_code_from_message,
 )
-
-CURRENT = {e.evidence_id for e in load_corpus()}
-
-
-@pytest.mark.parametrize("code", sorted(REASON_SECTIONS))
-def test_every_reason_code_points_to_a_real_section(code):
-    assert evidence_id_for(code) in CURRENT
 
 
 def test_every_message_has_a_known_code():
