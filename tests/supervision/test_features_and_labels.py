@@ -94,13 +94,14 @@ def test_unknown_category_is_rejected():
         extract_state_features(make_case(category="not_a_category"))
 
 
-def test_labels_success_with_pending_evaluation_is_execution_only():
+def test_labels_success_with_pending_evaluation_is_unknown():
     labels = build_labels(make_observation(evaluation="pending"))
 
-    assert labels["validated_success"] is True
+    # v2 policy: execution alone is not verified business success.
+    assert labels["validated_success"] is None
     assert labels["execution_success"] is True
     assert labels["validation_status"] == "pending"
-    assert labels["validation_basis"] == "execution_only"
+    assert labels["validation_basis"] == "unvalidated"
     assert labels["duration_ms"] == 123.4
     assert labels["cost_usd"] == 0.01
 
@@ -115,12 +116,12 @@ def test_labels_explicit_evaluation_wins_over_execution_success():
     assert failed["validation_basis"] == "evaluation"
 
 
-def test_labels_can_require_quality_evaluation():
-    policy = LabelPolicy(accept_pending_evaluation_as_success=False)
+def test_labels_can_accept_pending_evaluation_as_success():
+    policy = LabelPolicy(accept_pending_evaluation_as_success=True)
     labels = build_labels(make_observation(evaluation="pending"), policy)
 
-    assert labels["validated_success"] is False
-    assert labels["validation_basis"] == "unvalidated"
+    assert labels["validated_success"] is True
+    assert labels["validation_basis"] == "execution_only"
 
 
 def test_failure_keeps_duration_and_marks_cost_unknown():
@@ -150,7 +151,7 @@ def test_empty_response_is_a_failure_even_if_status_says_success():
 
 
 def test_default_policy_is_the_documented_policy():
-    assert DEFAULT_LABEL_POLICY.accept_pending_evaluation_as_success is True
+    assert DEFAULT_LABEL_POLICY.accept_pending_evaluation_as_success is False
     assert normalize_evaluation("PASSED") == "pass"
     assert normalize_evaluation("failed") == "fail"
     assert normalize_evaluation(None) == "not_evaluated"

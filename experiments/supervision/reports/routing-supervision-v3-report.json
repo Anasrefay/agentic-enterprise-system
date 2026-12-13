@@ -1,0 +1,559 @@
+{
+  "configured_key_counts": {
+    "gemini": 4,
+    "groq": 4,
+    "openrouter": 4
+  },
+  "content_sha256": "e375700d78e2bbf77b7c89d681752eb957ae1a28b297e82c40c436a8192d1312",
+  "costs": {
+    "by_candidate_config": {
+      "high": {
+        "average_cost_usd": 0.0,
+        "average_known_cost_usd": 0.0,
+        "estimated": 0,
+        "measured": 38,
+        "records": 38,
+        "total_cost_usd": 0.0,
+        "total_known_cost_usd": 0.0,
+        "unavailable": 0
+      },
+      "low": {
+        "average_cost_usd": 0.0,
+        "average_known_cost_usd": 0.0,
+        "estimated": 0,
+        "measured": 38,
+        "records": 38,
+        "total_cost_usd": 0.0,
+        "total_known_cost_usd": 0.0,
+        "unavailable": 0
+      },
+      "medium": {
+        "average_cost_usd": 0.0,
+        "average_known_cost_usd": 0.0,
+        "estimated": 0,
+        "measured": 38,
+        "records": 38,
+        "total_cost_usd": 0.0,
+        "total_known_cost_usd": 0.0,
+        "unavailable": 0
+      }
+    },
+    "by_provider_model": {
+      "liquid/lfm-3-1.7b:free": {
+        "average_cost_usd": 0.0,
+        "average_known_cost_usd": 0.0,
+        "estimated": 0,
+        "measured": 38,
+        "records": 38,
+        "total_cost_usd": 0.0,
+        "total_known_cost_usd": 0.0,
+        "unavailable": 0
+      },
+      "nvidia/nemotron-3-ultra-550b-a55b:free": {
+        "average_cost_usd": 0.0,
+        "average_known_cost_usd": 0.0,
+        "estimated": 0,
+        "measured": 38,
+        "records": 38,
+        "total_cost_usd": 0.0,
+        "total_known_cost_usd": 0.0,
+        "unavailable": 0
+      },
+      "nvidia/nemotron-3.5-lightning:free": {
+        "average_cost_usd": 0.0,
+        "average_known_cost_usd": 0.0,
+        "estimated": 0,
+        "measured": 38,
+        "records": 38,
+        "total_cost_usd": 0.0,
+        "total_known_cost_usd": 0.0,
+        "unavailable": 0
+      }
+    },
+    "by_scenario_type": {
+      "multi_step": {
+        "average_cost_usd": 0.0,
+        "average_known_cost_usd": 0.0,
+        "estimated": 0,
+        "measured": 6,
+        "records": 6,
+        "total_cost_usd": 0.0,
+        "total_known_cost_usd": 0.0,
+        "unavailable": 0
+      },
+      "single_shot": {
+        "average_cost_usd": 0.0,
+        "average_known_cost_usd": 0.0,
+        "estimated": 0,
+        "measured": 108,
+        "records": 108,
+        "total_cost_usd": 0.0,
+        "total_known_cost_usd": 0.0,
+        "unavailable": 0
+      }
+    },
+    "runs": {
+      "average_cost_usd": 0.0,
+      "average_known_cost_usd": 0.0,
+      "estimated": 0,
+      "measured": 114,
+      "records": 114,
+      "total_cost_usd": 0.0,
+      "total_known_cost_usd": 0.0,
+      "unavailable": 0
+    },
+    "scope_note": "Run totals include every LLM call made for the run (executor steps for multi-step runs; planner/router/verifier calls only if they produced their own ModelResponse in the record). Step records are reported separately and never added to run totals.",
+    "steps_all": {
+      "average_cost_usd": 0.0,
+      "average_known_cost_usd": 0.0,
+      "estimated": 0,
+      "measured": 28,
+      "records": 28,
+      "total_cost_usd": 0.0,
+      "total_known_cost_usd": 0.0,
+      "unavailable": 0
+    },
+    "steps_complete_runs_only": {
+      "average_cost_usd": 0.0,
+      "average_known_cost_usd": 0.0,
+      "estimated": 0,
+      "measured": 25,
+      "records": 25,
+      "total_cost_usd": 0.0,
+      "total_known_cost_usd": 0.0,
+      "unavailable": 0
+    }
+  },
+  "coverage": {
+    "complete": false,
+    "completed_by_candidate_config": {
+      "high": 38,
+      "low": 38,
+      "medium": 38
+    },
+    "completed_by_category": {
+      "analysis": 27,
+      "business_research": 21,
+      "planning": 18,
+      "query": 3,
+      "recovery": 15,
+      "risk_assessment": 15,
+      "verification": 15
+    },
+    "completed_by_difficulty": {
+      "easy": 27,
+      "hard": 42,
+      "medium": 45
+    },
+    "completed_by_scenario_family": {
+      "conflicting_information": 6,
+      "customer_market_research": 12,
+      "execution_audit": 3,
+      "failure_recovery": 12,
+      "financial_calculation": 21,
+      "financial_control": 6,
+      "financial_pipeline_workflow": 3,
+      "launch_and_security_risk": 9,
+      "query_factual": 3,
+      "strategic_analysis": 6,
+      "supplier_comparison_workflow": 3,
+      "supplier_operations": 9,
+      "workflow_planning": 21
+    },
+    "completed_by_scenario_type": {
+      "multi_step": 6,
+      "single_shot": 108
+    },
+    "expected_pairs": 180,
+    "missing_by_scenario_type": {
+      "multi_step": 30,
+      "single_shot": 36
+    },
+    "missing_pairs": [
+      [
+        "M02",
+        "high"
+      ],
+      [
+        "M02",
+        "low"
+      ],
+      [
+        "M02",
+        "medium"
+      ],
+      [
+        "M03",
+        "high"
+      ],
+      [
+        "M03",
+        "low"
+      ],
+      [
+        "M03",
+        "medium"
+      ],
+      [
+        "M04",
+        "high"
+      ],
+      [
+        "M04",
+        "low"
+      ],
+      [
+        "M04",
+        "medium"
+      ],
+      [
+        "M06",
+        "high"
+      ],
+      [
+        "M06",
+        "low"
+      ],
+      [
+        "M06",
+        "medium"
+      ],
+      [
+        "M07",
+        "high"
+      ],
+      [
+        "M07",
+        "low"
+      ],
+      [
+        "M07",
+        "medium"
+      ],
+      [
+        "M08",
+        "high"
+      ],
+      [
+        "M08",
+        "low"
+      ],
+      [
+        "M08",
+        "medium"
+      ],
+      [
+        "M09",
+        "high"
+      ],
+      [
+        "M09",
+        "low"
+      ],
+      [
+        "M09",
+        "medium"
+      ],
+      [
+        "M10",
+        "high"
+      ],
+      [
+        "M10",
+        "low"
+      ],
+      [
+        "M10",
+        "medium"
+      ],
+      [
+        "M11",
+        "high"
+      ],
+      [
+        "M11",
+        "low"
+      ],
+      [
+        "M11",
+        "medium"
+      ],
+      [
+        "M12",
+        "high"
+      ],
+      [
+        "M12",
+        "low"
+      ],
+      [
+        "M12",
+        "medium"
+      ],
+      [
+        "T32",
+        "high"
+      ],
+      [
+        "T32",
+        "low"
+      ],
+      [
+        "T32",
+        "medium"
+      ],
+      [
+        "T34",
+        "high"
+      ],
+      [
+        "T34",
+        "low"
+      ],
+      [
+        "T34",
+        "medium"
+      ],
+      [
+        "T37",
+        "high"
+      ],
+      [
+        "T37",
+        "low"
+      ],
+      [
+        "T37",
+        "medium"
+      ],
+      [
+        "T38",
+        "high"
+      ],
+      [
+        "T38",
+        "low"
+      ],
+      [
+        "T38",
+        "medium"
+      ],
+      [
+        "T39",
+        "high"
+      ],
+      [
+        "T39",
+        "low"
+      ],
+      [
+        "T39",
+        "medium"
+      ],
+      [
+        "T41",
+        "high"
+      ],
+      [
+        "T41",
+        "low"
+      ],
+      [
+        "T41",
+        "medium"
+      ],
+      [
+        "T42",
+        "high"
+      ],
+      [
+        "T42",
+        "low"
+      ],
+      [
+        "T42",
+        "medium"
+      ],
+      [
+        "T43",
+        "high"
+      ],
+      [
+        "T43",
+        "low"
+      ],
+      [
+        "T43",
+        "medium"
+      ],
+      [
+        "T44",
+        "high"
+      ],
+      [
+        "T44",
+        "low"
+      ],
+      [
+        "T44",
+        "medium"
+      ],
+      [
+        "T45",
+        "high"
+      ],
+      [
+        "T45",
+        "low"
+      ],
+      [
+        "T45",
+        "medium"
+      ],
+      [
+        "T46",
+        "high"
+      ],
+      [
+        "T46",
+        "low"
+      ],
+      [
+        "T46",
+        "medium"
+      ],
+      [
+        "T47",
+        "high"
+      ],
+      [
+        "T47",
+        "low"
+      ],
+      [
+        "T47",
+        "medium"
+      ]
+    ],
+    "observed_pairs": 114
+  },
+  "dataset_version": "routing-supervision-v3",
+  "infrastructure": {
+    "by_category": {},
+    "excluded_from_rows": 0,
+    "operational_by_category": {
+      "timeout": 3
+    },
+    "operational_log_records": 3,
+    "recovered": 0,
+    "unresolved": 3
+  },
+  "run_level": {
+    "by_scenario_type": {
+      "multi_step": 6,
+      "single_shot": 108
+    },
+    "by_split": {
+      "test": 18,
+      "train": 69,
+      "validation": 27
+    },
+    "cost_status_counts": {
+      "measured": 114
+    },
+    "records": 114,
+    "validated_false": 1,
+    "validated_true": 20,
+    "validated_unknown": 93
+  },
+  "splits": {
+    "test": {
+      "cases": 12,
+      "families": [
+        "contract_risk_workflow",
+        "execution_audit",
+        "financial_pipeline_workflow",
+        "incident_recovery_workflow",
+        "launch_and_security_risk",
+        "query_factual",
+        "research_pipeline_workflow"
+      ],
+      "rows": 18
+    },
+    "train": {
+      "cases": 36,
+      "families": [
+        "customer_analytics_workflow",
+        "customer_market_research",
+        "failure_recovery",
+        "financial_calculation",
+        "financial_control",
+        "inventory_workflow",
+        "launch_pipeline_workflow",
+        "quarterly_review_workflow",
+        "refund_workflow",
+        "strategic_analysis",
+        "supplier_comparison_workflow",
+        "supplier_operations"
+      ],
+      "rows": 69
+    },
+    "validation": {
+      "cases": 12,
+      "families": [
+        "conflicting_information",
+        "planning_pipeline_workflow",
+        "workflow_planning"
+      ],
+      "rows": 27
+    }
+  },
+  "step_level": {
+    "complete_run_steps": 25,
+    "partial_run_steps": 3,
+    "records": 28,
+    "validated_false": 0,
+    "validated_true": 6,
+    "validated_unknown": 22
+  },
+  "tasks": {
+    "catalog_cases": 60,
+    "category_distribution": {
+      "analysis": 9,
+      "business_research": 7,
+      "planning": 6,
+      "query": 1,
+      "recovery": 5,
+      "risk_assessment": 5,
+      "verification": 5
+    },
+    "dataset_cases": 38,
+    "difficulty_distribution": {
+      "easy": 9,
+      "hard": 14,
+      "medium": 15
+    },
+    "families": 22,
+    "multi_step_catalog": 2,
+    "scenario_family_distribution": {
+      "conflicting_information": 2,
+      "customer_market_research": 4,
+      "execution_audit": 1,
+      "failure_recovery": 4,
+      "financial_calculation": 7,
+      "financial_control": 2,
+      "financial_pipeline_workflow": 1,
+      "launch_and_security_risk": 3,
+      "query_factual": 1,
+      "strategic_analysis": 2,
+      "supplier_comparison_workflow": 1,
+      "supplier_operations": 3,
+      "workflow_planning": 7
+    },
+    "single_shot_catalog": 36
+  },
+  "warnings": [
+    "Incomplete coverage: 66 case/config pairs have no observation.",
+    "93 rows have validated_success=null (unknown): the call executed but no quality/structural evaluation was available."
+  ]
+}

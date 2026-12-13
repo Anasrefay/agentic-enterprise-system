@@ -25,6 +25,11 @@ def log_model_call(
         "total_tokens": response.total_tokens,
         "latency_ms": response.latency_ms,
         "cost_usd": response.cost_usd,
+        "cached_tokens": getattr(response, "cached_tokens", 0),
+        "cost_status": getattr(response, "cost_status", "unavailable"),
+        "pricing_source": getattr(response, "pricing_source", ""),
+        "provider": getattr(response, "provider", ""),
+        "retry_count": getattr(response, "retry_count", 0),
         "status": "success"
     }
 
@@ -101,6 +106,8 @@ def log_failed_call(
         "total_tokens": 0,
         "latency_ms": round(latency_ms, 2),
         "cost_usd": None,
+        "cost_status": "unavailable",
+        "failure_category": getattr(error, "failure_category", None),
         "status": "failed",
         "error_type": type(error).__name__,
         "error_message": str(error)

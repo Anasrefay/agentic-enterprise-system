@@ -8,45 +8,95 @@
 # The pipeline validates that this mapping is a partition of all task ids and
 # that every family lands in exactly one split.
 
-version: "1.0"
+version: "2.0"
 
 families:
   customer_market_research:
     description: Market entry, expansion feasibility and missing-information research.
-    cases: [T01, T02, T04]
+    cases: [T01, T02, T04, T31, T32]
 
   supplier_operations:
     description: Supplier comparison and supplier reliability failures.
-    cases: [T03, T17]
+    cases: [T03, T17, T33]
 
   conflicting_information:
     description: Conflicting reports, dates and sources that must be reconciled.
-    cases: [T05, T23]
+    cases: [T05, T23, T34]
 
   financial_calculation:
     description: Quantitative calculations and arithmetic verification.
-    cases: [T06, T07, T08, T10, T21]
+    cases: [T06, T07, T08, T10, T21, T35, T36, T37]
 
   strategic_analysis:
     description: Interpretation of ambiguous metrics and evidence-based recommendations.
-    cases: [T09, T25]
+    cases: [T09, T25, T38, T39]
 
   workflow_planning:
     description: Plans, dependencies, schedules, completion checks and replanning.
-    cases: [T11, T12, T13, T14, T15, T22]
+    cases: [T11, T12, T13, T14, T15, T22, T40, T41]
 
   launch_and_security_risk:
     description: Launch, privacy/security and dependency risk assessment.
-    cases: [T16, T18, T20]
+    cases: [T16, T18, T20, T42, T43]
 
   financial_control:
     description: Payment authorization and uncertain payment outcome recovery.
-    cases: [T19, T29]
+    cases: [T19, T29, T44]
 
   execution_audit:
     description: Verifying whether an action actually happened from execution logs.
-    cases: [T24]
+    cases: [T24, T45]
 
   failure_recovery:
     description: Transient errors, empty results, missing inputs and partial workflows.
-    cases: [T26, T27, T28, T30]
+    cases: [T26, T27, T28, T30, T46, T47]
+
+  # --- v3 expansion families (new; splits assigned deterministically) ---
+
+  query_factual:
+    description: Short factual definition queries routed as read-only questions.
+    cases: [T48]
+
+  supplier_comparison_workflow:
+    description: Multi-step supplier/procurement comparison pipelines.
+    cases: [M01, M09]
+
+  refund_workflow:
+    description: Multi-step refund assessment pipelines ending at approval.
+    cases: [M02]
+
+  research_pipeline_workflow:
+    description: Multi-step business research pipelines.
+    cases: [M03]
+
+  planning_pipeline_workflow:
+    description: Multi-step planning pipelines with dependency checks.
+    cases: [M04]
+
+  financial_pipeline_workflow:
+    description: Multi-step financial analysis pipelines with verification.
+    cases: [M05]
+
+  incident_recovery_workflow:
+    description: Multi-step incident diagnosis and safe recovery pipelines.
+    cases: [M06]
+
+  customer_analytics_workflow:
+    description: Multi-step customer churn analysis pipelines.
+    cases: [M07]
+
+  launch_pipeline_workflow:
+    description: Multi-step product launch risk pipelines.
+    cases: [M08]
+
+  inventory_workflow:
+    description: Multi-step inventory review and reorder pipelines.
+    cases: [M10]
+
+  contract_risk_workflow:
+    description: Multi-step contract obligation and risk review pipelines.
+    cases: [M11]
+
+  quarterly_review_workflow:
+    description: Multi-step quarterly metrics review and verification pipelines.
+    cases: [M12]

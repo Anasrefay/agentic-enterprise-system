@@ -69,6 +69,8 @@ def build_cases(view: DatasetView, mode: str) -> list[Case]:
     """Group per-(case, candidate) dataset rows into one Case object per case."""
     grouped: dict[str, dict[str, Any]] = {}
     for row, is_success, cost in zip(view.rows, view.validated_success, view.cost_usd):
+        if is_success is None:
+            continue  # unknown label: never replayed as success or failure
         case_id = row["case_id"]
         if case_id not in grouped:
             grouped[case_id] = {"row": row, "outcomes": {}}
@@ -93,17 +95,27 @@ def build_cases(view: DatasetView, mode: str) -> list[Case]:
 
 
 def train_matrices(view: DatasetView, mode: str):
-    """Extract feature matrix X and parallel target/group lists for CandidateEstimator.fit."""
+    """Extract feature matrix X and parallel target/group lists for CandidateEstimator.fit.
+
+    Rows with unknown (``None``) validated labels are excluded: they carry
+    no supervision signal and must not be treated as failures.
+    """
     X: list[list[float]] = []
-    for row in view.rows:
+    configs: list[str] = []
+    families: list[str] = []
+    success: list[bool] = []
+    costs: list[float | None] = []
+    for row, label, cost in zip(
+        view.rows, view.validated_success, view.cost_usd
+    ):
+        if label is None:
+            continue
         X.append(row_vector(row, mode))
-    return (
-        X,
-        list(view.config_ids),
-        list(view.families),
-        list(view.validated_success),
-        list(view.cost_usd),
-    )
+        configs.append(row["config_id"])
+        families.append(row["family"])
+        success.append(bool(label))
+        costs.append(cost)
+    return (X, configs, families, success, costs)
 
 
 # --------------------------------------------------------------- Policies ----
