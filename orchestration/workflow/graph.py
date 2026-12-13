@@ -24,6 +24,7 @@ from orchestration.state.state_machine import load_plan
 from orchestration.workflow.cases import CaseSpec, get_case
 from orchestration.workflow.planner import StructuredPlanner
 from orchestration.workflow.runner import case_node_runner
+from orchestration.integrations.routing_policy import RoutingPolicyAdapter
 
 
 class WorkflowGraphState(TypedDict, total=False):
@@ -111,6 +112,7 @@ def route_pattern(goal: str, context: dict[str, Any] | None = None) -> str:
 class WorkflowOrchestrator:
     def __init__(self) -> None:
         self._planner = StructuredPlanner()
+        self._routing_policy = RoutingPolicyAdapter()
         self._graph = self._build_graph()
 
     def _build_graph(self):
@@ -176,16 +178,31 @@ class WorkflowOrchestrator:
         request = Request(goal=goal, context=context)
         task_state = TaskState.new(request)
         plan = state["plan"]
-
         try:
-            load_plan(task_state, plan.nodes)
+            routed_nodes = []
+
+            for node in plan.nodes:
+                decision = self._routing_policy.decide(node)
+
+                if decision.requires_human_approval and not node.requires_approval:
+                    node = node.model_copy(
+                        update={"requires_approval": True}
+                    )
+
+                routed_nodes.append(node)
+
+            routed_plan = plan.model_copy(
+                update={"nodes": routed_nodes}
+            )
+
+            load_plan(task_state, routed_plan.nodes)
+
         except Exception as exc:
-            # Invalid plans fail safely with explicit reason.
             reason = str(exc)
             return {
                 "task_state": task_state,
                 "status": "failed",
-                "reason": f"invalid plan: {reason}",
+                "reason": f"invalid plan or routing decision: {reason}",
             }
 
         async def approval_gate(node, _state):

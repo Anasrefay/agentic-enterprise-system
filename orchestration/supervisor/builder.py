@@ -4,8 +4,8 @@ from orchestration.contracts.request import Request
 from orchestration.contracts.task_state import TaskState
 from orchestration.state.state_machine import load_plan
 from orchestration.supervisor.planner import Planner
-from routing.node_runner import make_decision, uses_query_only_routing
-
+from routing.node_runner import uses_query_only_routing
+from orchestration.integrations.routing_policy import RoutingPolicyAdapter
 
 class PlanPolicyError(ValueError):
     """Raised when a plan violates execution safety rules."""
@@ -19,30 +19,25 @@ def check_policy(plan: Plan) -> None:
     ]
 
     if unsafe_nodes:
-        raise PlanPolicyError(
-            "Write nodes must require approval: "
-            + ", ".join(unsafe_nodes)
-        )
+        raise PlanPolicyError("Write nodes must require approval: "+ ", ".join(unsafe_nodes))
 
 
 def apply_query_only_approvals(plan: Plan) -> Plan:
-    """Copy query-only approval requirements onto the nodes that need them.
+    """Copy query-only approval requirements onto the nodes that need them."""
 
-    Query-only routing can infer ``requires_human_approval`` from raw text, but
-    the executor only admits nodes whose own ``requires_approval`` flag is set.
-    Promote that decision here so the approval gate is guaranteed to run.
-    """
+    routing_policy = RoutingPolicyAdapter()
+
     updated_nodes: list[PlanNode] = []
     changed = False
 
     for node in plan.nodes:
-        if (
-            uses_query_only_routing(node)
+        if (uses_query_only_routing(node)
             and not node.requires_approval
-            and make_decision(node).requires_human_approval
+            and routing_policy.decide(node).requires_human_approval
         ):
             node = node.model_copy(update={"requires_approval": True})
             changed = True
+
         updated_nodes.append(node)
 
     if not changed:

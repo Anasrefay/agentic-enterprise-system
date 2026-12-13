@@ -17,11 +17,14 @@ from orchestration.contracts.task_state import TaskState
 # Domain/knowledge imports are local and offline.
 from domain.db import SANDBOX_TODAY, make_engine
 from domain.seed import reset_and_seed
-from domain.tools.refund import check_return_policy, get_order
+from orchestration.integrations.domain_tools import DomainToolsAdapter
 
+from knowledge.retrieve import Retriever
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session
 
 KNOWLEDGE_CORPUS = Path(__file__).resolve().parents[2] / "knowledge" / "corpus"
-
+domain_tools = DomainToolsAdapter()
 
 def _blocked(node_id: str, reason: str) -> StepResult:
     return StepResult.blocked(node_id, reason)
@@ -65,13 +68,30 @@ def _summarize_policy(text: str, max_lines: int = 8) -> str:
     return " ".join(lines)
 
 
-def _with_domain_session():
-    engine = make_engine()
-    reset_and_seed(engine)
-    return engine
+class CaseNodeRunner:
+    """Keeps one isolated domain database per running task."""
+
+    def __init__(self):
+        self._engines: dict[int, Engine] = {}
+
+    def _engine_for(self, state: TaskState) -> Engine:
+        task_key = id(state)
+
+        if task_key not in self._engines:
+            engine = make_engine()
+            reset_and_seed(engine)
+            self._engines[task_key] = engine
+
+        return self._engines[task_key]
+
+    def close(self, state: TaskState) -> None:
+        """Dispose the database when the task finishes."""
+        engine = self._engines.pop(id(state), None)
+        if engine is not None:
+            engine.dispose()
 
 
-def _handle_single_agent(node: PlanNode) -> StepResult:
+def _handle_single_agent(node: PlanNode, engine: Engine) -> StepResult:
     task = node.params.get("task")
     if task == "policy_summary":
         topic = node.params.get("topic")
@@ -92,23 +112,28 @@ def _handle_single_agent(node: PlanNode) -> StepResult:
         order_id = node.params.get("order_id")
         if not isinstance(order_id, str) or not order_id.strip():
             return _blocked(node.node_id, "missing required input: order_id")
-        engine = _with_domain_session()
-        from sqlalchemy.orm import Session
 
         with Session(engine) as session:
-            order = get_order(session, order_id.strip())
+            order = domain_tools.get_order(session, order_id.strip())
         if order is None:
             return _failed(node.node_id, f"order not found: {order_id}")
         return _ok(
             node.node_id,
             {"order_id": order["order_id"], "status": order["status"], "order": order},
-            facts=(Fact(claim=f"order {order_id} status is {order['status']}", source=f"orders:{order_id}", confidence=1.0),),
-        )
+            facts=(
+                Fact(
+                    key="order.status",
+                    claim=f"status={order['status']}",
+                    source=f"orders:{order_id}",
+                    confidence=1.0,
+                    authoritative=True,
+                ),
+            ),        )
 
     return _failed(node.node_id, f"unsupported single_agent task: {task}")
 
 
-def _handle_sequential(node: PlanNode, state: TaskState) -> StepResult:
+def _handle_sequential(node: PlanNode, state: TaskState, engine: Engine) -> StepResult:
     workflow = node.params.get("workflow")
     if workflow != "refund_assessment":
         return _failed(node.node_id, f"unsupported sequential_specialist workflow: {workflow}")
@@ -119,26 +144,30 @@ def _handle_sequential(node: PlanNode, state: TaskState) -> StepResult:
         return _blocked(node.node_id, "missing required input: order_id")
     order_id = order_id.strip()
 
-    engine = _with_domain_session()
-    from sqlalchemy.orm import Session
-
     if step == "collect_order":
         with Session(engine) as session:
-            order = get_order(session, order_id)
+            order = domain_tools.get_order(session, order_id)
         if order is None:
             return _failed(node.node_id, f"order not found: {order_id}")
         return _ok(
             node.node_id,
             {"order": order},
-            facts=(Fact(claim=f"collected order {order_id}", source=f"orders:{order_id}", confidence=1.0),),
-        )
+            facts=(
+                Fact(
+                    key="order.status",
+                    claim=f"status={order['status']}",
+                    source=f"orders:{order_id}",
+                    confidence=1.0,
+                    authoritative=True,
+                ),
+            ),        )
 
     if step == "assess_policy":
         dep = state.results.get("collect_order")
         if dep is None or "order" not in dep.output:
             return _blocked(node.node_id, "missing dependency output: collect_order.order")
         with Session(engine) as session:
-            policy = check_return_policy(session, order_id, today=SANDBOX_TODAY)
+            policy = domain_tools.check_return_policy(session, order_id, today=SANDBOX_TODAY)
         return _ok(
             node.node_id,
             {
@@ -146,35 +175,164 @@ def _handle_sequential(node: PlanNode, state: TaskState) -> StepResult:
                 "reason": str(policy.get("reason", "")),
                 "policy": policy,
             },
-            facts=(Fact(claim=f"policy assessed for {order_id}", source=f"business_rules:return_window_days", confidence=1.0),),
+            facts=(
+                Fact(
+                    key="refund.eligibility",
+                    claim=f"eligible={bool(policy.get('eligible'))}",
+                    source="business_rules:return_window_days",
+                    confidence=1.0,
+                    authoritative=True,
+                ),
+            ),        )
+    if step == "prepare_refund":
+        assess = state.results.get("assess_policy")
+        if assess is None:
+            return _blocked(node.node_id, "missing dependency output: assess_policy")
+
+        if not assess.output.get("eligible"):
+            return _ok(
+                node.node_id,
+                {
+                    "prepared": False,
+                    "reason": assess.output.get("reason", "refund is not eligible"),
+                },
+            )
+
+        with Session(engine) as session:
+            prepared = domain_tools.prepare_refund(session, order_id)
+
+        if not prepared.get("prepared"):
+            return _ok(
+                node.node_id,
+                {
+                    "prepared": False,
+                    "reason": prepared.get("reason", "refund preparation failed"),
+                },
+            )
+
+        return _ok(node.node_id,
+            {**prepared,"prepared": True,},
         )
 
     if step == "compose_decision":
         collect = state.results.get("collect_order")
         assess = state.results.get("assess_policy")
-        if collect is None or assess is None:
-            return _blocked(node.node_id, "missing dependency outputs for compose_decision")
+        preparation = state.results.get("prepare_refund")
+
+        if collect is None or assess is None or preparation is None:
+            return _blocked(
+                node.node_id,
+                "missing dependency outputs for compose_decision",
+            )
+
         eligible = bool(assess.output.get("eligible"))
-        reason = str(assess.output.get("reason", ""))
-        decision = "approve_refund_review" if eligible else "decline_refund"
+        prepared = bool(preparation.output.get("prepared"))
+
+        decision = (
+            "approve_refund_review"
+            if eligible and prepared
+            else "decline_refund"
+        )
+
+        reason = (
+            "refund prepared and awaiting approval"
+            if eligible and prepared
+            else str(
+                preparation.output.get(
+                    "reason",
+                    assess.output.get("reason", "refund is not eligible"),
+                )
+            )
+        )
+
         return _ok(
             node.node_id,
             {
                 "order_id": order_id,
                 "decision": decision,
                 "eligible": eligible,
+                "prepared": prepared,
                 "reason": reason,
                 "order_status": collect.output.get("order", {}).get("status"),
             },
             facts=(
-                Fact(claim=f"decision composed for {order_id}", source="compose_decision", confidence=1.0),
+                Fact(
+                    claim=f"decision composed for {order_id}",
+                    source="compose_decision",
+                    confidence=1.0,
+                ),
             ),
         )
 
+    if step == "commit_refund":
+        preparation = state.results.get("prepare_refund")
+        decision_result = state.results.get("compose_decision")
+
+        if preparation is None or decision_result is None:
+            return _blocked(
+                node.node_id,
+                "missing dependency outputs for commit_refund",
+            )
+
+        if decision_result.output.get("decision") != "approve_refund_review":
+            return _ok(
+                node.node_id,
+                {
+                    "success": False,
+                    "status": "skipped",
+                    "reason": "refund was not eligible or prepared",
+                },
+            )
+
+        prepared = preparation.output
+        if not prepared.get("prepared"):
+            return _blocked(node.node_id, "refund was not prepared")
+
+        approved = state.approvals.get(
+            node.node_id,
+            not node.requires_approval,
+        )
+        if approved is not True:
+            return _blocked(node.node_id, "refund approval is required")
+
+        idempotency_key = (
+            f"refund:{order_id}:"
+            f"{prepared['order_version']}:"
+            f"{prepared['policy_version']}"
+        )
+
+        with Session(engine) as session:
+            with session.begin():
+                result = domain_tools.commit_refund(
+                    session,
+                    prepared_refund=prepared,
+                    approved=True,
+                    idempotency_key=idempotency_key,
+                )
+
+        if not result.get("success"):
+            return _failed(
+                node.node_id,
+                str(result.get("reason", "refund commit failed")),
+            )
+
+        return _ok(
+            node.node_id,
+            result,
+            facts=(
+                Fact(
+                    key="refund.status",
+                    claim=f"status={result.get('status')}",
+                    source=f"refunds:{order_id}",
+                    confidence=1.0,
+                    authoritative=True,
+                ),
+            ),
+        )
     return _failed(node.node_id, f"unsupported sequential step: {step}")
 
 
-def _handle_parallel(node: PlanNode, state: TaskState) -> StepResult:
+def _handle_parallel(node: PlanNode, state: TaskState, engine: Engine) -> StepResult:
     workflow = node.params.get("workflow")
     if workflow != "order_policy_snapshot":
         return _failed(node.node_id, f"unsupported parallel_read workflow: {workflow}")
@@ -185,39 +343,93 @@ def _handle_parallel(node: PlanNode, state: TaskState) -> StepResult:
         order_id = node.params.get("order_id")
         if not isinstance(order_id, str) or not order_id.strip():
             return _blocked(node.node_id, "missing required input: order_id")
-        engine = _with_domain_session()
-        from sqlalchemy.orm import Session
 
         with Session(engine) as session:
-            order = get_order(session, order_id.strip())
+            order = domain_tools.get_order(session, order_id.strip())
         if order is None:
             return _failed(node.node_id, f"order not found: {order_id}")
         return _ok(
             node.node_id,
             {"order": order},
-            facts=(Fact(claim=f"read order {order_id}", source=f"orders:{order_id}", confidence=1.0),),
+            facts=(
+                Fact(
+                    key="order.status",
+                    claim=f"status={order['status']}",
+                    source=f"orders:{order_id}",
+                    confidence=1.0,
+                    authoritative=True,
+                ),
+            ),
         )
 
     if step == "read_policy":
         topic = node.params.get("topic")
         if not isinstance(topic, str) or not topic.strip():
             return _blocked(node.node_id, "missing required input: topic")
+
+        topic = topic.strip()
+        supported_topics = {
+            "refund",
+            "shipping",
+            "cancellation",
+            "faq",
+            "glossary",
+        }
+
+        if topic not in supported_topics:
+            return _blocked(
+                node.node_id,
+                f"policy document not found for topic '{topic}'",
+            )
+        query = node.params.get("query")
+
+        if not isinstance(query, str) or not query.strip():
+            query = f"{topic} policy"
+
         try:
-            filename, text = _load_policy_text(topic.strip())
-        except FileNotFoundError as exc:
-            return _blocked(node.node_id, str(exc))
-        # Evidence lines: deterministic selection of section headings/bullets.
-        evidence = []
-        for raw in text.splitlines():
-            line = raw.strip()
-            if line.startswith("## ") or line.startswith("- "):
-                evidence.append(line.lstrip("#- ").strip())
-            if len(evidence) >= 6:
-                break
+            retriever = Retriever()
+            packets = retriever.retrieve(
+                query=query,
+                as_of=SANDBOX_TODAY,
+                k=5,
+                mode="lexical",
+            )
+        except Exception as exc:
+            return _failed(
+                node.node_id,
+                f"knowledge_retrieval_error:{type(exc).__name__}:{exc}",
+            )
+
+        if not packets:
+            return _blocked(
+                node.node_id,
+                f"no knowledge evidence found for topic: {topic}",
+            )
+
+        # Preserve the original M3 evidence packets.
+        evidence = [
+            packet.model_dump(mode="json")
+            for packet in packets
+        ]
+
+        evidence_ids = [
+            packet.evidence_id
+            for packet in packets
+        ]
+
+        sources = list(dict.fromkeys(
+            packet.source for packet in packets
+        ))
+
         return _ok(
             node.node_id,
-            {"topic": topic, "source_file": filename, "evidence": evidence},
-            facts=(Fact(claim=f"read policy {topic}", source=filename, confidence=1.0),),
+            {
+                "topic": topic,
+                "query": query,
+                "evidence": evidence,
+                "evidence_ids": evidence_ids,
+                "sources": sources,
+            },
         )
 
     if step == "merge_snapshot":
@@ -237,7 +449,7 @@ def _handle_parallel(node: PlanNode, state: TaskState) -> StepResult:
             "order_id": order.get("order_id"),
             "order_status": order.get("status"),
             "policy_topic": policy.get("topic"),
-            "policy_source": policy.get("source_file"),
+            "policy_sources": policy.get("sources", []),
             "policy_evidence": policy.get("evidence", []),
         }
         return _ok(
@@ -251,20 +463,57 @@ def _handle_parallel(node: PlanNode, state: TaskState) -> StepResult:
     return _failed(node.node_id, f"unsupported parallel step: {step}")
 
 
-async def case_node_runner(node: PlanNode, state: TaskState) -> StepResult:
-    """Dispatch a node to an offline deterministic handler."""
-    # Optional timeout simulation for test cases.
-    if node.params.get("simulate_timeout") is True:
-        await asyncio.sleep(0.2)
 
-    pattern = node.params.get("pattern")
-    try:
-        if pattern == "single_agent":
-            return _handle_single_agent(node)
-        if pattern == "sequential_specialist":
-            return _handle_sequential(node, state)
-        if pattern == "parallel_read":
-            return _handle_parallel(node, state)
-        return _failed(node.node_id, f"unsupported pattern: {pattern}")
-    except Exception as exc:  # pragma: no cover - defensive; surfaced as explicit failure
-        return _failed(node.node_id, f"handler_error:{type(exc).__name__}:{exc}")
+class CaseNodeRunner:
+    """Dispatch nodes using one database engine per task."""
+
+    def __init__(self):
+        self._engines: dict[int, Engine] = {}
+
+    def _engine_for(self, state: TaskState) -> Engine:
+        task_key = id(state)
+
+        if task_key not in self._engines:
+            engine = make_engine()
+            reset_and_seed(engine)
+            self._engines[task_key] = engine
+
+        return self._engines[task_key]
+
+    def close(self, state: TaskState) -> None:
+        engine = self._engines.pop(id(state), None)
+
+        if engine is not None:
+            engine.dispose()
+
+    async def __call__(
+        self,node: PlanNode,state: TaskState,) -> StepResult:
+        if node.params.get("simulate_timeout") is True:
+            await asyncio.sleep(0.2)
+
+        try:
+            engine = self._engine_for(state)
+            pattern = node.params.get("pattern")
+
+            if pattern == "single_agent":
+                return _handle_single_agent(node, engine)
+
+            if pattern == "sequential_specialist":
+                return _handle_sequential(node, state, engine)
+
+            if pattern == "parallel_read":
+                return _handle_parallel(node, state, engine)
+
+            return _failed(
+                node.node_id,
+                f"unsupported pattern: {pattern}",
+            )
+
+        except Exception as exc:
+            return _failed(
+                node.node_id,
+                f"handler_error:{type(exc).__name__}:{exc}",
+            )
+
+
+case_node_runner = CaseNodeRunner()

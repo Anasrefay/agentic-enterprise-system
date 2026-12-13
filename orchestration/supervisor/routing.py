@@ -58,9 +58,7 @@ def route(request: Request) -> Route:
 
     if explicit_pattern is not None:
         if not isinstance(explicit_pattern, str) or not explicit_pattern.strip():
-            raise UnroutableRequestError(
-                "Explicit pattern must be a non-empty string."
-            )
+            raise UnroutableRequestError("Explicit pattern must be a non-empty string.")
 
         params = {
             key: value
@@ -74,6 +72,4 @@ def route(request: Request) -> Route:
         if matcher.search(request.goal):
             return Route(pattern=name,params=extractor(request),)
 
-    raise UnroutableRequestError(
-        f"No pattern matches request goal: {request.goal!r}"
-    )
+    raise UnroutableRequestError(f"No pattern matches request goal: {request.goal!r}")
