@@ -43,7 +43,7 @@ This contract says how policy evidence (M3) and business records (M4) connect wi
 ## 6. Who owns which values
 - [Confirmed] `business_rules` (M4) holds the numbers: `return_window_days` and `return_window_start` today.
 - [Confirmed] M3's documents (`knowledge/corpus/`) hold the text.
-- [Proposed] A test compares them: for each rule in `business_rules`, the active document states the same value. The test is `tests/m3/test_rules_match_policy.py`. It compares the values in `business_rules` with the active refund policy text. The policy version label is still open.
+- [Proposed] A test compares them: for each rule in `business_rules`, the active document states the same value. The tests are in `tests/m3/test_integration.py`. It compares the values in `business_rules` with the active refund policy text. The policy version label is still open.
 - [Proposed] Current official documents other than the refund policy refer to the rule name, not the number, so each number appears once.
 
 ## 7. Retrieval interface (M3)
@@ -65,6 +65,8 @@ M4's tools return free-text reasons today. [Proposed] Each result also carries a
 | Requested quantity exceeds remaining quantity. | quantity_exceeds_remaining | `refund-policy:2.0:4` |
 | Refund was not approved. | not_approved | `refund-policy:2.0:6` |
 | Idempotency key already used for another action. | idempotency_key_conflict | `refund-policy:2.0:8` |
+| Order changed after refund preparation. | order_changed_after_preparation | `approval-policy:1.0:4` |
+| Refund details changed after preparation. | refund_details_changed | `approval-policy:1.0:4` |
 
 Messages such as "Order not found." have no policy section.
 

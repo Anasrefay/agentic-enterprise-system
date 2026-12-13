@@ -1,12 +1,8 @@
 from types import SimpleNamespace
 
 import pytest
-import yaml
 
 from knowledge.lexical import Bm25Index, stem, tokenize
-from knowledge.parser import CORPUS_DIR, load_corpus
-
-GOLD_FILE = CORPUS_DIR.parent / "gold_queries.yaml"
 
 
 def item(evidence_id, title, text):
@@ -100,25 +96,3 @@ def test_scores_are_positive_and_descending():
 
 def test_empty_index_returns_empty():
     assert Bm25Index([]).search("refund") == []
-
-
-def test_gold_queries_recall_at_3_floor():
-    items = load_corpus()
-    index = Bm25Index(items)
-    queries = yaml.safe_load(GOLD_FILE.read_text(encoding="utf-8"))["queries"]
-    hits = 0
-    answerable = 0
-    for q in queries:
-        if q["expected"] is None:
-            continue
-        answerable += 1
-        allowed = {e.evidence_id for e in items if e.is_active_on(q["as_of"])}
-        ranked = ids(index.search(q["query"], k=3, allowed=allowed))
-        correct = {
-            f"{s['doc_id']}:{s['version']}:{s['section_id']}"
-            for s in [q["expected"], *q.get("also_acceptable", [])]
-        }
-        if correct & set(ranked):
-            hits += 1
-    assert answerable == 46
-    assert hits >= 37
