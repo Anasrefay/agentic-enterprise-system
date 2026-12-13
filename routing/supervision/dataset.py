@@ -23,7 +23,7 @@ class DatasetView:
     rows: tuple[dict[str, Any], ...]
     feature_names: tuple[str, ...]
     X: tuple[tuple[float, ...], ...]
-    validated_success: tuple[bool, ...]
+    validated_success: tuple[bool | None, ...]
     cost_usd: tuple[float | None, ...]
     duration_ms: tuple[float | None, ...]
     case_ids: tuple[str, ...]
@@ -73,7 +73,10 @@ def load_dataset_view(
         rows=tuple(rows),
         feature_names=feature_names,
         X=tuple(X),
-        validated_success=tuple(bool(value) for value in values("validated_success")),
+        validated_success=tuple(
+            None if value is None else bool(value)
+            for value in values("validated_success")
+        ),
         cost_usd=tuple(values("cost_usd")),
         duration_ms=tuple(values("duration_ms")),
         case_ids=tuple(row["case_id"] for row in rows),

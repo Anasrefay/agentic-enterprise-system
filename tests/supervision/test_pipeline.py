@@ -55,7 +55,7 @@ def make_observations(cases, configs, *, fail_every=0):
                 duration_ms=100.0 + index + 0.5,
                 cost_usd=None if failed else 0.0,
                 response=None if failed else f"answer for {case.case_id}",
-                error="rate limited" if failed else None,
+                error="workflow execution failed: invalid tool arguments" if failed else None,
                 error_type="RuntimeError" if failed else None,
                 evaluation="not_evaluated",
             ))
@@ -166,7 +166,7 @@ def test_legacy_observations_are_imported_and_labelled(tmp_path):
                 "latency_ms": 500.0,
                 "cost_usd": None if failed else 0.0,
                 "response": None if failed else "legacy answer",
-                "error": "timeout" if failed else None,
+                "error": "business logic failure: refund not eligible" if failed else None,
                 "timestamp": f"2026-01-01T00:00:0{index}+00:00",
                 "evaluation": "pending",
             })

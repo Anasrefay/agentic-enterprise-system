@@ -27,6 +27,14 @@ DEFAULT_RAW_RUNS_FILE = (
     PROJECT_ROOT / "experiments" / "supervision" / "raw_runs.jsonl"
 )
 DEFAULT_DATASETS_DIR = PROJECT_ROOT / "experiments" / "supervision" / "datasets"
+DEFAULT_STEPS_FILE = (
+    PROJECT_ROOT / "experiments" / "supervision" / "raw_steps.jsonl"
+)
+DEFAULT_OPS_LOG_FILE = (
+    PROJECT_ROOT / "experiments" / "supervision" / "operational_log.jsonl"
+)
+DEFAULT_PRICING_FILE = PROJECT_ROOT / "configs" / "pricing.yaml"
+DEFAULT_REPORTS_DIR = PROJECT_ROOT / "experiments" / "supervision" / "reports"
 
 
 def utc_now() -> str:
@@ -119,7 +127,12 @@ def load_case_catalog(
                 text=str(task["prompt"]).strip(),
                 category=str(task.get("category", "business_research")),
                 difficulty=str(task.get("difficulty", "medium")),
-                source=display_path(tasks_path),
+                source=str(task.get("source") or display_path(tasks_path)),
+                scenario_type=str(task.get("scenario_type") or "single_shot"),
+                expected_checks=tuple(str(c) for c in task.get("expected_checks") or ()),
+                verify_contains=tuple(str(c) for c in task.get("verify_contains") or ()),
+                workflow=task.get("workflow"),
+                source_kind=str(task.get("source_kind") or "existing"),
             )
         )
     return cases
@@ -155,12 +168,17 @@ def load_candidate_configs(
                 f"'{model_alias}'. Available: {sorted(models)}"
             )
         seen.add(config_id)
+        model_entry = models.get(model_alias) or {}
         result.append(
             CandidateConfig(
                 config_id=config_id,
                 model_alias=model_alias,
                 candidate_version=candidate_version,
                 description=str(entry.get("description", "")),
+                provider=str(entry.get("provider") or model_entry.get("provider") or ""),
+                execution_pattern=str(
+                    entry.get("execution_pattern") or model_entry.get("execution_pattern") or "single_call"
+                ),
             )
         )
     return result

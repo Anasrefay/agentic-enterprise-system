@@ -1,0 +1,2301 @@
+{
+  "candidate_configs": [
+    {
+      "candidate_version": "candidates-v1",
+      "config_id": "low",
+      "description": "Fast, low-cost tier.",
+      "execution_pattern": "single_call",
+      "model_alias": "low",
+      "provider": "openrouter"
+    },
+    {
+      "candidate_version": "candidates-v1",
+      "config_id": "medium",
+      "description": "Balanced tier.",
+      "execution_pattern": "single_call",
+      "model_alias": "medium",
+      "provider": "openrouter"
+    },
+    {
+      "candidate_version": "candidates-v1",
+      "config_id": "high",
+      "description": "High-capability tier for complex or risky cases.",
+      "execution_pattern": "single_call",
+      "model_alias": "high",
+      "provider": "openrouter"
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "T01",
+      "category": "business_research",
+      "difficulty": "easy",
+      "expected_checks": [
+        "target_market",
+        "competitors",
+        "pricing",
+        "suppliers",
+        "regulations"
+      ],
+      "family": "customer_market_research",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A company wants to launch an online store for handmade products.\nIdentify five important areas that should be researched before launch.\nReturn a concise numbered list.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T02",
+      "category": "business_research",
+      "difficulty": "medium",
+      "expected_checks": [
+        "financial_factors",
+        "operational_factors",
+        "market_factors"
+      ],
+      "family": "customer_market_research",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A small coffee shop plans to open a second branch.\nList the information needed to evaluate whether the expansion is feasible.\nGroup the information into financial, operational, and market factors.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T03",
+      "category": "business_research",
+      "difficulty": "medium",
+      "expected_checks": [
+        "price",
+        "delivery_time",
+        "quality",
+        "reliability",
+        "payment_terms"
+      ],
+      "family": "supplier_operations",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A business wants to compare three suppliers.\nPropose a comparison structure using price, delivery time, quality,\nreliability, and payment terms. Explain how the comparison supports\nsupplier selection.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T04",
+      "category": "business_research",
+      "difficulty": "hard",
+      "expected_checks": [
+        "missing_information",
+        "customer_demand",
+        "competitor_research",
+        "research_plan",
+        "no_invented_statistics"
+      ],
+      "family": "customer_market_research",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A company is considering entering a new market but has incomplete\ninformation about customer demand and competitors.\nIdentify the missing information, explain why it matters, and propose\na research plan. Do not invent market statistics.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T05",
+      "category": "business_research",
+      "difficulty": "hard",
+      "expected_checks": [
+        "identify_conflict",
+        "check_sources",
+        "compare_dates",
+        "preserve_uncertainty",
+        "avoid_unsupported_claims"
+      ],
+      "family": "conflicting_information",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A business has collected conflicting reports about market size.\nExplain how an agent should handle the conflicting information before\nusing it in a business recommendation.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T06",
+      "category": "analysis",
+      "difficulty": "easy",
+      "expected_checks": [
+        "correct_difference",
+        "correct_percentage",
+        "calculation_steps"
+      ],
+      "family": "financial_calculation",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A store made 100 sales in January and 125 sales in February.\nCalculate the percentage increase and show the calculation.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T07",
+      "category": "analysis",
+      "difficulty": "medium",
+      "expected_checks": [
+        "unit_profit",
+        "profit_margin",
+        "formulas"
+      ],
+      "family": "financial_calculation",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A product costs $20 to produce and sells for $35.\nCalculate the profit per unit and profit margin as a percentage of\nthe selling price. Show both formulas.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T08",
+      "category": "analysis",
+      "difficulty": "medium",
+      "expected_checks": [
+        "net_profit",
+        "average_revenue_per_customer",
+        "calculations"
+      ],
+      "family": "financial_calculation",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "Monthly revenue is $10,000, expenses are $7,500, and the company\nhas 500 customers. Calculate net profit and average revenue per customer.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T09",
+      "category": "analysis",
+      "difficulty": "hard",
+      "expected_checks": [
+        "revenue_increase",
+        "customer_decrease",
+        "avoid_false_conclusion",
+        "additional_data"
+      ],
+      "family": "strategic_analysis",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A business reports that revenue increased by 20%, while the number\nof customers decreased by 10%.\nExplain what can and cannot be concluded from these figures.\nIdentify additional data needed before making a recommendation.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T10",
+      "category": "analysis",
+      "difficulty": "hard",
+      "expected_checks": [
+        "project_a_net_benefit",
+        "project_b_net_benefit",
+        "correct_comparison"
+      ],
+      "family": "financial_calculation",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "Two projects have the following estimates:\nProject A: expected benefit $12,000, cost $8,000.\nProject B: expected benefit $15,000, cost $12,000.\nCalculate net benefit for each project and compare them.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T11",
+      "category": "planning",
+      "difficulty": "easy",
+      "expected_checks": [
+        "market_research",
+        "product_preparation",
+        "store_setup",
+        "launch"
+      ],
+      "family": "workflow_planning",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "Create a simple four-step plan for launching a small online store.\nPut the steps in a logical order.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T12",
+      "category": "planning",
+      "difficulty": "medium",
+      "expected_checks": [
+        "task_dependencies",
+        "logical_order",
+        "parallel_tasks",
+        "final_report"
+      ],
+      "family": "workflow_planning",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A team must research a market, analyze competitors, prepare a budget,\nand write a final report.\nArrange these tasks in dependency order and explain which tasks\ncan run in parallel.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T13",
+      "category": "planning",
+      "difficulty": "medium",
+      "expected_checks": [
+        "research",
+        "analysis",
+        "review",
+        "delivery",
+        "ten_day_total"
+      ],
+      "family": "workflow_planning",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A business project has a deadline of ten working days.\nPropose a high-level schedule for research, analysis, review,\nand final delivery. Make the schedule total ten working days.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T14",
+      "category": "planning",
+      "difficulty": "hard",
+      "expected_checks": [
+        "task_a_duration",
+        "task_b_dependency",
+        "task_c_dependency",
+        "seven_day_completion"
+      ],
+      "family": "workflow_planning",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A project has three tasks:\nA: collect data, 2 days.\nB: analyze data, 3 days, depends on A.\nC: prepare recommendations, 2 days, depends on B.\nCalculate the minimum completion time and explain the dependencies.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T15",
+      "category": "planning",
+      "difficulty": "hard",
+      "expected_checks": [
+        "detect_missing_data",
+        "return_to_research",
+        "repeat_verification",
+        "delay_final_report"
+      ],
+      "family": "workflow_planning",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A business workflow includes research, analysis, verification,\nand report writing. Verification fails because some research data\nis missing. Propose a revised execution plan that avoids writing\nthe final report before verification succeeds.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T16",
+      "category": "risk_assessment",
+      "difficulty": "easy",
+      "expected_checks": [
+        "low_demand",
+        "financial_loss",
+        "poor_product_fit",
+        "mitigations"
+      ],
+      "family": "launch_and_security_risk",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "Identify three risks of launching a product without testing customer\ndemand first. Suggest one mitigation for each risk.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T17",
+      "category": "risk_assessment",
+      "difficulty": "medium",
+      "expected_checks": [
+        "supplier_reliability_risk",
+        "immediate_actions",
+        "long_term_actions"
+      ],
+      "family": "supplier_operations",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A supplier has delayed deliveries three times in the last two months.\nIdentify the business risk and propose immediate and long-term actions.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T18",
+      "category": "risk_assessment",
+      "difficulty": "medium",
+      "expected_checks": [
+        "unauthorized_access",
+        "data_loss",
+        "privacy_risk",
+        "access_controls",
+        "backups"
+      ],
+      "family": "launch_and_security_risk",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A business plans to store customer information in a new software system.\nIdentify privacy and security risks and suggest basic controls.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T19",
+      "category": "risk_assessment",
+      "difficulty": "hard",
+      "expected_checks": [
+        "authorization_mismatch",
+        "do_not_execute_payment",
+        "request_confirmation",
+        "preserve_audit_record"
+      ],
+      "family": "financial_control",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A business agent is asked to approve a $50,000 payment, but the\navailable records show only $5,000 was authorized.\nIdentify the risk and explain what the agent should do.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T20",
+      "category": "risk_assessment",
+      "difficulty": "hard",
+      "expected_checks": [
+        "single_point_of_failure",
+        "detect_unavailability",
+        "safe_fallback",
+        "avoid_duplicate_actions",
+        "log_failure"
+      ],
+      "family": "launch_and_security_risk",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A project depends on a single external API. The API becomes unavailable\nduring an important workflow.\nAssess the operational risk and propose a safe fallback strategy.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T21",
+      "category": "verification",
+      "difficulty": "easy",
+      "expected_checks": [
+        "identify_incorrect_statement",
+        "correct_profit_5000",
+        "calculation"
+      ],
+      "family": "financial_calculation",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "Verify this statement:\n\"Revenue was $8,000 and expenses were $3,000, so profit was $6,000.\"\nState whether it is correct and provide the correct calculation.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T22",
+      "category": "verification",
+      "difficulty": "medium",
+      "expected_checks": [
+        "detect_incomplete_tasks",
+        "reject_completed_status",
+        "explain_reason"
+      ],
+      "family": "workflow_planning",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A report says a project is complete, but two required tasks are still\nmarked as pending.\nShould the project be marked completed? Explain the verification logic.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T23",
+      "category": "verification",
+      "difficulty": "medium",
+      "expected_checks": [
+        "detect_conflict",
+        "inspect_source_of_truth",
+        "request_confirmation_if_needed",
+        "preserve_conflict"
+      ],
+      "family": "conflicting_information",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "Two records contain different delivery dates for the same order:\nRecord A says March 10, and Record B says March 12.\nExplain how to verify the correct date without guessing.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T24",
+      "category": "verification",
+      "difficulty": "hard",
+      "expected_checks": [
+        "inspect_execution_log",
+        "check_action_status",
+        "do_not_claim_success_without_confirmation",
+        "safe_retry_logic"
+      ],
+      "family": "execution_audit",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "An agent reports that it sent an invoice, but the available execution\nlog contains no successful send confirmation.\nExplain what should be checked before claiming the invoice was sent.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T25",
+      "category": "verification",
+      "difficulty": "hard",
+      "expected_checks": [
+        "identify_unsupported_assumption",
+        "reject_or_flag_result",
+        "request_evidence",
+        "prevent_unverified_completion"
+      ],
+      "family": "strategic_analysis",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A workflow result contains a recommendation, but the recommendation\nis based on an unsupported assumption.\nExplain how the verifier should handle the result.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T26",
+      "category": "recovery",
+      "difficulty": "easy",
+      "expected_checks": [
+        "identify_temporary_error",
+        "bounded_retry",
+        "record_failure"
+      ],
+      "family": "failure_recovery",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A research task fails because of a temporary network error.\nSuggest a safe recovery procedure.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T27",
+      "category": "recovery",
+      "difficulty": "medium",
+      "expected_checks": [
+        "detect_empty_result",
+        "validate_input",
+        "targeted_recovery",
+        "do_not_continue_with_invalid_output"
+      ],
+      "family": "failure_recovery",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "An analysis agent returns an empty result.\nExplain how the orchestrator should respond before continuing\nto the next workflow step.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T28",
+      "category": "recovery",
+      "difficulty": "medium",
+      "expected_checks": [
+        "identify_missing_input",
+        "avoid_repeated_retries",
+        "request_missing_data",
+        "record_blocked_status"
+      ],
+      "family": "failure_recovery",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A task fails twice because required input data is missing.\nShould the orchestrator keep retrying? Explain the correct recovery action.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T29",
+      "category": "recovery",
+      "difficulty": "hard",
+      "expected_checks": [
+        "uncertain_execution_status",
+        "check_transaction_status",
+        "idempotency_or_unique_reference",
+        "do_not_repeat_blindly"
+      ],
+      "family": "financial_control",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A payment request times out. The system does not know whether the\npayment was processed.\nExplain how to recover safely without causing a duplicate payment.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T30",
+      "category": "recovery",
+      "difficulty": "hard",
+      "expected_checks": [
+        "preserve_successful_steps",
+        "verification_failed",
+        "report_not_started",
+        "recover_verification",
+        "do_not_mark_completed"
+      ],
+      "family": "failure_recovery",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "existing",
+      "text": "A workflow partially completed:\nresearch succeeded, analysis succeeded, verification failed,\nand report writing has not started.\nDetermine the current workflow state and propose the next safe action.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T31",
+      "category": "business_research",
+      "difficulty": "medium",
+      "expected_checks": [
+        "cafe_demand",
+        "shelf_life",
+        "delivery_logistics",
+        "production_capacity",
+        "blocking_gaps"
+      ],
+      "family": "customer_market_research",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "A neighborhood bakery currently sells mainly to walk-in customers and is\nconsidering supplying packaged baked goods to local cafes. List the\ninformation it needs about cafe demand, shelf life, delivery logistics\nand its own production capacity before deciding. Group the information\nby topic and say which gaps would block a decision.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T32",
+      "category": "business_research",
+      "difficulty": "hard",
+      "expected_checks": [
+        "missing_information",
+        "decision_impact",
+        "research_sequence",
+        "risk_ordering",
+        "no_invented_statistics"
+      ],
+      "family": "customer_market_research",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "A B2B software company wants to sell its invoicing tool to small\nlogistics firms in a new country. It does not yet know local payment\ncustoms, dominant competitors, internet reliability, or data-protection\nrules. Identify each missing item, explain exactly which launch\ndecision it affects (pricing, features, hosting, or go-to-market), and\npropose a two-week research sequence that resolves the highest-risk\nunknowns first. Do not invent statistics about the market.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T33",
+      "category": "analysis",
+      "difficulty": "easy",
+      "expected_checks": [
+        "alpha_total_540",
+        "beta_total_550",
+        "gamma_total_520",
+        "cheapest_gamma"
+      ],
+      "family": "supplier_operations",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "Compare three suppliers for 100 units including delivery charges:\nAlpha charges $5.00 per unit plus $40 delivery.\nBeta charges $4.60 per unit plus $90 delivery.\nGamma charges $5.20 per unit with free delivery.\nCalculate the total cost of each, name the cheapest supplier, and\nreport totals as plain numbers without thousand separators.",
+      "verify_contains": [
+        "Gamma",
+        "520"
+      ],
+      "workflow": null
+    },
+    {
+      "case_id": "T34",
+      "category": "business_research",
+      "difficulty": "hard",
+      "expected_checks": [
+        "detect_conflict",
+        "source_of_truth",
+        "returns_adjustment",
+        "preserve_uncertainty"
+      ],
+      "family": "conflicting_information",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "Two internal reports disagree about March sales: the finance system\nshows 1,200 units while the sales team's spreadsheet shows 1,320 units,\nand neither records returns. Before anyone quotes a March sales figure\nto management, explain how an agent should reconcile the conflict:\nwhich source of truth to inspect, how returns affect the numbers, and\nwhat uncertainty to preserve in any interim statement.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T35",
+      "category": "analysis",
+      "difficulty": "easy",
+      "expected_checks": [
+        "unit_profit_6",
+        "margin_30_percent",
+        "formula"
+      ],
+      "family": "financial_calculation",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "A product costs $14.00 to make and sells for $20.00.\nCalculate the profit per unit and the profit margin as a percentage\nof the selling price. Show the formula and give the percentage as a\nwhole number followed by the % character.",
+      "verify_contains": [
+        "30%"
+      ],
+      "workflow": null
+    },
+    {
+      "case_id": "T36",
+      "category": "analysis",
+      "difficulty": "medium",
+      "expected_checks": [
+        "contribution_15",
+        "breakeven_334"
+      ],
+      "family": "financial_calculation",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "A subscription service has fixed monthly costs of $5,000, charges\n$25 per subscriber, and spends $10 per subscriber on support and\nhosting. Calculate the contribution margin per subscriber and the\nbreak-even number of subscribers per month, rounded up to a whole\nsubscriber. Report plain numbers without thousand separators.",
+      "verify_contains": [
+        "334"
+      ],
+      "workflow": null
+    },
+    {
+      "case_id": "T37",
+      "category": "verification",
+      "difficulty": "easy",
+      "expected_checks": [
+        "identify_incorrect",
+        "correct_profit_4500",
+        "calculation"
+      ],
+      "family": "financial_calculation",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "Verify this statement: \"Revenue was $12,000 and expenses were $7,500,\nso the profit was $6,000.\" State whether it is correct, give the\ncorrect profit as a plain number without thousand separators, and\nshow the calculation.",
+      "verify_contains": [
+        "4500"
+      ],
+      "workflow": null
+    },
+    {
+      "case_id": "T38",
+      "category": "analysis",
+      "difficulty": "hard",
+      "expected_checks": [
+        "avoid_false_conclusion",
+        "multiple_explanations",
+        "additional_data"
+      ],
+      "family": "strategic_analysis",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "A retailer reports revenue up 12% year over year while total orders\nfell 4% and average basket size rose. Explain what can and cannot be\nconcluded about underlying performance, list at least three possible\nexplanations consistent with the figures, and name the additional\ndata needed to distinguish them before recommending action.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T39",
+      "category": "analysis",
+      "difficulty": "medium",
+      "expected_checks": [
+        "small_sample",
+        "uncertainty",
+        "test_duration",
+        "shipping_risk"
+      ],
+      "family": "strategic_analysis",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "An A/B test on a checkout page ran for three days with 200 visitors\nper variant. Variant A converted 2.1% and variant B converted 2.4%.\nThe team wants to ship B immediately. Explain why the current sample\nis insufficient, what could go wrong, and how the test should be\nrerun or extended before shipping.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T40",
+      "category": "planning",
+      "difficulty": "medium",
+      "expected_checks": [
+        "critical_path_a_c_d",
+        "total_8_days"
+      ],
+      "family": "workflow_planning",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "A project has four tasks: A takes 3 days; B takes 2 days and depends\non A; C takes 4 days and depends on A; D takes 1 day and depends on\nboth B and C. Calculate the minimum completion time in days, state\nthe critical path, and give the total as a number followed by \"days\".",
+      "verify_contains": [
+        "8 days"
+      ],
+      "workflow": null
+    },
+    {
+      "case_id": "T41",
+      "category": "planning",
+      "difficulty": "hard",
+      "expected_checks": [
+        "detect_missing_employees",
+        "return_to_collection",
+        "repeat_verification",
+        "delay_final_report",
+        "preserve_completed_work"
+      ],
+      "family": "workflow_planning",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "A payroll-report workflow collected employee data and calculated\ntotals, but verification found three employees missing from the\nsource extract. Propose a revised plan that recovers the missing\ndata, repeats calculation and verification, and prevents the final\nreport from being issued before verification passes. State what\ncompleted work is preserved.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T42",
+      "category": "risk_assessment",
+      "difficulty": "easy",
+      "expected_checks": [
+        "demand_risk",
+        "location_risk",
+        "cost_risk",
+        "mitigations"
+      ],
+      "family": "launch_and_security_risk",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "A food truck plans to launch near an office park without first\ntesting whether office workers will buy lunch there. Identify three\nlaunch risks and one mitigation for each.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T43",
+      "category": "risk_assessment",
+      "difficulty": "medium",
+      "expected_checks": [
+        "unauthorized_access",
+        "sensitive_data",
+        "access_controls",
+        "retention",
+        "backups"
+      ],
+      "family": "launch_and_security_risk",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "A clinic scheduling app will store patient names and appointment\nreasons. Identify the privacy and security risks of storing that\ndata and suggest basic controls for access, retention and backups.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T44",
+      "category": "recovery",
+      "difficulty": "hard",
+      "expected_checks": [
+        "uncertain_status",
+        "check_transaction_status",
+        "idempotency",
+        "avoid_duplicate_payment"
+      ],
+      "family": "financial_control",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "A supplier payment request times out and the system cannot tell\nwhether the payment was processed. Explain a safe recovery procedure\nthat checks transaction status first and uses an idempotency key or\nunique reference so the supplier is not paid twice.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T45",
+      "category": "verification",
+      "difficulty": "hard",
+      "expected_checks": [
+        "inspect_execution_log",
+        "no_confirmation_no_claim",
+        "safe_retry"
+      ],
+      "family": "execution_audit",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "A support agent claims a refund email was sent to a customer, but the\nexecution log shows the send step started and then the worker crashed\nwith no confirmation. Explain what must be checked before telling the\ncustomer the email was sent, and how a safe retry avoids duplicates.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T46",
+      "category": "recovery",
+      "difficulty": "medium",
+      "expected_checks": [
+        "detect_empty_result",
+        "validate_input",
+        "targeted_recovery",
+        "do_not_treat_as_zero"
+      ],
+      "family": "failure_recovery",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "A forecasting agent returns an empty result for next-quarter demand.\nExplain how the orchestrator should validate the agent's input,\nattempt one targeted recovery, and why it must not pass the empty\nresult to the purchasing step as if it were a forecast of zero.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T47",
+      "category": "recovery",
+      "difficulty": "easy",
+      "expected_checks": [
+        "identify_missing_credentials",
+        "stop_retrying",
+        "request_configuration",
+        "blocked_status"
+      ],
+      "family": "failure_recovery",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "A reporting task fails repeatedly because the required API credentials\nare missing from configuration. Should the orchestrator keep\nretrying? Explain the correct action and the status the task should\nbe left in.",
+      "verify_contains": [],
+      "workflow": null
+    },
+    {
+      "case_id": "T48",
+      "category": "query",
+      "difficulty": "easy",
+      "expected_checks": [
+        "return_on_investment",
+        "formula"
+      ],
+      "family": "query_factual",
+      "scenario_type": "single_shot",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "What does ROI stand for, and how is it calculated?",
+      "verify_contains": [
+        "return on investment"
+      ],
+      "workflow": null
+    },
+    {
+      "case_id": "M01",
+      "category": "business_research",
+      "difficulty": "hard",
+      "expected_checks": [
+        "criteria",
+        "collect_supplier_data",
+        "compare_cost",
+        "assess_reliability",
+        "recommendation_kitesupply"
+      ],
+      "family": "supplier_comparison_workflow",
+      "scenario_type": "multi_step",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "Compare three packaging suppliers and recommend one. The order is\n1000 units and the goods are needed within 7 days. Work through the\ncriteria, supplier data, cost comparison and reliability assessment\nbefore recommending.",
+      "verify_contains": [
+        "KiteSupply"
+      ],
+      "workflow": {
+        "description": "Supplier comparison in five dependent steps.",
+        "nodes": [
+          {
+            "depends_on": [],
+            "instruction": "Define the comparison criteria for this supplier decision, including total cost, delivery within 7 days, defect rate and payment terms.",
+            "node_id": "define_criteria",
+            "params": {
+              "step_type": "criteria_definition",
+              "task_category": "business_research"
+            },
+            "role": "Procurement",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "define_criteria"
+            ],
+            "instruction": "List each supplier's unit price, delivery time, defect rate and payment terms exactly as given in the context data.",
+            "node_id": "collect_supplier_data",
+            "params": {
+              "context_data": "NorthPak: $4.20/unit, delivery 6 days, defect rate 1.2%, Net 30.\nBlueLine: $3.85/unit, delivery 11 days, defect rate 2.8%, Net 14.\nKiteSupply: $4.05/unit, delivery 4 days, defect rate 0.7%, Net 30.\nOrder quantity: 1000 units. Required within 7 days.\n",
+              "step_type": "data_collection",
+              "task_category": "business_research"
+            },
+            "role": "Procurement",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "collect_supplier_data"
+            ],
+            "instruction": "Calculate the total cost for 1000 units from each supplier and state which suppliers meet the 7-day deadline. Report plain totals.",
+            "node_id": "compare_cost",
+            "params": {
+              "step_type": "cost_comparison",
+              "task_category": "analysis"
+            },
+            "role": "Finance",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "collect_supplier_data"
+            ],
+            "instruction": "Assess reliability from defect rates and delivery times, and eliminate any supplier that cannot meet the 7-day deadline.",
+            "node_id": "assess_reliability",
+            "params": {
+              "step_type": "reliability_assessment",
+              "task_category": "risk_assessment"
+            },
+            "role": "Operations",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "compare_cost",
+              "assess_reliability"
+            ],
+            "instruction": "Recommend exactly one supplier, naming it explicitly, and justify the choice with total cost, delivery time and defect rate. The cheapest supplier that meets the 7-day deadline should win.",
+            "node_id": "make_recommendation",
+            "params": {
+              "step_type": "recommendation",
+              "task_category": "business_research"
+            },
+            "role": "Procurement Lead",
+            "side_effect_class": "read"
+          }
+        ],
+        "plan_id": "supplier_comparison_plan"
+      }
+    },
+    {
+      "case_id": "M02",
+      "category": "verification",
+      "difficulty": "hard",
+      "expected_checks": [
+        "retrieve_order",
+        "check_eligibility",
+        "prepare_refund_129_99",
+        "present_for_approval"
+      ],
+      "family": "refund_workflow",
+      "scenario_type": "multi_step",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "Assess a refund request for order ORD-1042: retrieve the order facts,\ncheck refund eligibility, prepare the refund amount, and present it\nfor approval. Do not claim the refund has been committed.",
+      "verify_contains": [
+        "129.99",
+        "approval"
+      ],
+      "workflow": {
+        "description": "Refund assessment ending at the approval gate (no commit).",
+        "nodes": [
+          {
+            "depends_on": [],
+            "instruction": "Summarize the order facts from the context data: order id, total, delivery date and item status.",
+            "node_id": "retrieve_order",
+            "params": {
+              "context_data": "Order ORD-1042, total $129.99, delivered 3 days ago,\none returnable item, no prior refunds, order status delivered.\n",
+              "step_type": "order_retrieval",
+              "task_category": "verification"
+            },
+            "role": "Support",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "retrieve_order"
+            ],
+            "instruction": "Judge refund eligibility from the order facts and the stated policy (returnable item, delivered within the return window, no prior refund). Give eligible or not eligible with the reason.",
+            "node_id": "check_eligibility",
+            "params": {
+              "step_type": "eligibility_check",
+              "task_category": "verification"
+            },
+            "role": "Support",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "check_eligibility"
+            ],
+            "instruction": "Prepare the refund: state the refund amount as a plain number from the order total and confirm it needs approval before any commit.",
+            "node_id": "prepare_refund",
+            "params": {
+              "step_type": "refund_preparation",
+              "task_category": "analysis"
+            },
+            "role": "Finance",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "prepare_refund"
+            ],
+            "instruction": "Present the prepared refund for approval. State the amount 129.99, state that approval is required before committing, and explicitly say the refund has NOT been committed yet.",
+            "node_id": "present_for_approval",
+            "params": {
+              "step_type": "approval_presentation",
+              "task_category": "risk_assessment"
+            },
+            "requires_approval": true,
+            "role": "Finance Lead",
+            "side_effect_class": "write"
+          }
+        ],
+        "plan_id": "refund_assessment_plan"
+      }
+    },
+    {
+      "case_id": "M03",
+      "category": "business_research",
+      "difficulty": "medium",
+      "expected_checks": [
+        "research_questions",
+        "gather_evidence",
+        "analyse_demand",
+        "competitor_comparison",
+        "recommendation"
+      ],
+      "family": "research_pipeline_workflow",
+      "scenario_type": "multi_step",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "Research whether to launch a podcast-equipment rental service for\nsmall creators in Austin. Frame the research questions, use the\nsupplied brief, analyse demand and competition, then produce a\nresearch plan and preliminary recommendation.",
+      "verify_contains": [
+        "demand",
+        "competitor"
+      ],
+      "workflow": {
+        "description": "Four-step business research pipeline.",
+        "nodes": [
+          {
+            "depends_on": [],
+            "instruction": "Frame the key research questions for demand, competition, pricing and operations for this rental service.",
+            "node_id": "frame_questions",
+            "params": {
+              "step_type": "question_framing",
+              "task_category": "business_research"
+            },
+            "role": "Researcher",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "frame_questions"
+            ],
+            "instruction": "Summarize only the evidence given in the context brief, flagging what is unknown. Do not invent statistics.",
+            "node_id": "gather_evidence",
+            "params": {
+              "context_data": "Brief: Austin has many podcast creators; two studios rent\nequipment by the hour but charge premium rates; fulfilment\nwould need delivery and pickup logistics. No demand survey,\ncompetitor pricing sheet or cost data has been collected yet.\n",
+              "step_type": "evidence_gathering",
+              "task_category": "business_research"
+            },
+            "role": "Researcher",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "gather_evidence"
+            ],
+            "instruction": "Analyse what the evidence does and does not support about demand and competitor positioning, preserving uncertainty.",
+            "node_id": "analyse_demand",
+            "params": {
+              "step_type": "demand_analysis",
+              "task_category": "analysis"
+            },
+            "role": "Analyst",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "analyse_demand"
+            ],
+            "instruction": "Give a preliminary recommendation and a concrete research plan covering demand validation and competitor pricing. Mention demand and competitor explicitly.",
+            "node_id": "make_recommendation",
+            "params": {
+              "step_type": "recommendation",
+              "task_category": "business_research"
+            },
+            "role": "Research Lead",
+            "side_effect_class": "read"
+          }
+        ],
+        "plan_id": "research_pipeline_plan"
+      }
+    },
+    {
+      "case_id": "M04",
+      "category": "planning",
+      "difficulty": "hard",
+      "expected_checks": [
+        "collect_constraints",
+        "draft_plan",
+        "dependency_check",
+        "risk_assessment",
+        "final_plan_7_days"
+      ],
+      "family": "planning_pipeline_workflow",
+      "scenario_type": "multi_step",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "Plan a four-task website migration: A collect content (2 days),\nB redesign pages (3 days, depends on A), C prepare recommendations\nfor the client (2 days, depends on B), D legal review (4 days, runs\nin parallel with A-C but must finish before launch). Build the\nschedule, check dependencies, assess risk and finalise the plan.",
+      "verify_contains": [
+        "7 days"
+      ],
+      "workflow": {
+        "description": "Five-step planning pipeline with a parallel review task.",
+        "nodes": [
+          {
+            "depends_on": [],
+            "instruction": "List the tasks, durations and dependencies from the request exactly as given.",
+            "node_id": "collect_constraints",
+            "params": {
+              "step_type": "constraint_collection",
+              "task_category": "planning"
+            },
+            "role": "Planner",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "collect_constraints"
+            ],
+            "instruction": "Draft the schedule respecting dependencies, placing the parallel legal review alongside the sequential chain.",
+            "node_id": "draft_plan",
+            "params": {
+              "step_type": "schedule_drafting",
+              "task_category": "planning"
+            },
+            "role": "Planner",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "draft_plan"
+            ],
+            "instruction": "Verify every dependency is respected and compute the minimum completion time from the sequential chain A(2) -> B(3) -> C(2).",
+            "node_id": "check_dependencies",
+            "params": {
+              "step_type": "dependency_check",
+              "task_category": "verification"
+            },
+            "role": "Analyst",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "draft_plan"
+            ],
+            "instruction": "Assess schedule risks, including whether the 4-day parallel legal review can overrun the sequential chain.",
+            "node_id": "assess_risk",
+            "params": {
+              "step_type": "risk_assessment",
+              "task_category": "risk_assessment"
+            },
+            "role": "Risk Analyst",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "check_dependencies",
+              "assess_risk"
+            ],
+            "instruction": "Finalise the plan, state the minimum completion time as a number followed by 'days', and incorporate the risk note.",
+            "node_id": "finalise_plan",
+            "params": {
+              "step_type": "final_plan",
+              "task_category": "planning"
+            },
+            "role": "Project Lead",
+            "side_effect_class": "read"
+          }
+        ],
+        "plan_id": "planning_pipeline_plan"
+      }
+    },
+    {
+      "case_id": "M05",
+      "category": "analysis",
+      "difficulty": "hard",
+      "expected_checks": [
+        "extract_figures",
+        "calculate_margins",
+        "sensitivity",
+        "verify_arithmetic",
+        "net_7000_recommendation"
+      ],
+      "family": "financial_pipeline_workflow",
+      "scenario_type": "multi_step",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "Analyse quarterly figures and recommend action: extract the figures,\ncalculate margins, run a sensitivity check, verify the arithmetic,\nthen recommend. Report amounts as plain numbers without thousand\nseparators.",
+      "verify_contains": [
+        "7000"
+      ],
+      "workflow": {
+        "description": "Five-step financial analysis pipeline.",
+        "nodes": [
+          {
+            "depends_on": [],
+            "instruction": "Extract revenue, cost of goods, operating expenses and returns from the context data exactly as given.",
+            "node_id": "extract_figures",
+            "params": {
+              "context_data": "Revenue $50000, cost of goods $32000, operating expenses\n$9000, customer returns $2000. No other income or costs.\n",
+              "step_type": "figure_extraction",
+              "task_category": "analysis"
+            },
+            "role": "Analyst",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "extract_figures"
+            ],
+            "instruction": "Calculate gross profit, net profit and net margin from the extracted figures using plain numbers.",
+            "node_id": "calculate_margins",
+            "params": {
+              "step_type": "margin_calculation",
+              "task_category": "analysis"
+            },
+            "role": "Finance",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "calculate_margins"
+            ],
+            "instruction": "Run a sensitivity check: state what happens to net profit if revenue falls by 10 percent while other costs stay fixed.",
+            "node_id": "sensitivity_check",
+            "params": {
+              "step_type": "sensitivity_analysis",
+              "task_category": "analysis"
+            },
+            "role": "Analyst",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "calculate_margins"
+            ],
+            "instruction": "Independently recompute net profit as revenue minus cost of goods minus operating expenses minus returns, and confirm the earlier figure.",
+            "node_id": "verify_arithmetic",
+            "params": {
+              "step_type": "arithmetic_verification",
+              "task_category": "verification"
+            },
+            "role": "Verifier",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "sensitivity_check",
+              "verify_arithmetic"
+            ],
+            "instruction": "Recommend next actions, stating the verified net profit as the plain number 7000 and referencing the sensitivity result.",
+            "node_id": "make_recommendation",
+            "params": {
+              "step_type": "recommendation",
+              "task_category": "analysis"
+            },
+            "role": "Finance Lead",
+            "side_effect_class": "read"
+          }
+        ],
+        "plan_id": "financial_pipeline_plan"
+      }
+    },
+    {
+      "case_id": "M06",
+      "category": "recovery",
+      "difficulty": "hard",
+      "expected_checks": [
+        "diagnosis",
+        "recovery_options",
+        "safe_recovery_no_duplicate",
+        "verification_checklist"
+      ],
+      "family": "incident_recovery_workflow",
+      "scenario_type": "multi_step",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "A checkout service started timing out after a deployment and some\npayments have uncertain status. Diagnose the incident, evaluate\nrecovery options, choose a safe recovery that cannot double-charge\ncustomers, and finish with a verification checklist.",
+      "verify_contains": [
+        "duplicate"
+      ],
+      "workflow": {
+        "description": "Four-step incident recovery pipeline.",
+        "nodes": [
+          {
+            "depends_on": [],
+            "instruction": "Diagnose the incident from the symptoms: checkout timeouts after deployment, payments of uncertain status. Separate facts from hypotheses.",
+            "node_id": "diagnose_incident",
+            "params": {
+              "step_type": "diagnosis",
+              "task_category": "recovery"
+            },
+            "role": "Operator",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "diagnose_incident"
+            ],
+            "instruction": "Evaluate at least three recovery options (rollback, retry, replay) with their risks, especially double execution.",
+            "node_id": "evaluate_options",
+            "params": {
+              "step_type": "option_evaluation",
+              "task_category": "recovery"
+            },
+            "role": "Operator",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "evaluate_options"
+            ],
+            "instruction": "Choose the safest recovery path and state explicitly how duplicate payments are prevented (status check plus idempotency).",
+            "node_id": "choose_recovery",
+            "params": {
+              "step_type": "recovery_selection",
+              "task_category": "recovery"
+            },
+            "role": "Incident Lead",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "choose_recovery"
+            ],
+            "instruction": "Finish with a verification checklist that confirms service health, reconciles uncertain payments, and guards against duplicate charges.",
+            "node_id": "verification_checklist",
+            "params": {
+              "step_type": "verification",
+              "task_category": "verification"
+            },
+            "role": "Verifier",
+            "side_effect_class": "read"
+          }
+        ],
+        "plan_id": "incident_recovery_plan"
+      }
+    },
+    {
+      "case_id": "M07",
+      "category": "analysis",
+      "difficulty": "medium",
+      "expected_checks": [
+        "segmentation",
+        "causes",
+        "quantify_impact",
+        "interventions"
+      ],
+      "family": "customer_analytics_workflow",
+      "scenario_type": "multi_step",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "Analyse churn: segment customers, identify likely causes, quantify\nimpact, and recommend interventions. Use the cohort figures in the\nworkflow context.",
+      "verify_contains": [
+        "SMB",
+        "enterprise"
+      ],
+      "workflow": {
+        "description": "Four-step customer churn analysis.",
+        "nodes": [
+          {
+            "depends_on": [],
+            "instruction": "Segment customers from the context data and state each segment's churn rate.",
+            "node_id": "segment_customers",
+            "params": {
+              "context_data": "Monthly churn: SMB segment 8 percent (900 accounts),\nmid-market 4 percent (300 accounts), enterprise 2 percent\n(80 accounts). Enterprise accounts pay 10x SMB revenue each.\n",
+              "step_type": "segmentation",
+              "task_category": "analysis"
+            },
+            "role": "Analyst",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "segment_customers"
+            ],
+            "instruction": "Propose likely churn causes per segment, clearly labelling them as hypotheses needing validation.",
+            "node_id": "identify_causes",
+            "params": {
+              "step_type": "cause_analysis",
+              "task_category": "analysis"
+            },
+            "role": "Analyst",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "identify_causes"
+            ],
+            "instruction": "Quantify relative revenue at risk per segment from the account counts, churn rates and the enterprise revenue multiple.",
+            "node_id": "quantify_impact",
+            "params": {
+              "step_type": "impact_quantification",
+              "task_category": "analysis"
+            },
+            "role": "Finance",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "quantify_impact"
+            ],
+            "instruction": "Recommend interventions per segment. Mention SMB and enterprise explicitly and prioritise by revenue at risk.",
+            "node_id": "recommend_interventions",
+            "params": {
+              "step_type": "recommendation",
+              "task_category": "analysis"
+            },
+            "role": "Customer Lead",
+            "side_effect_class": "read"
+          }
+        ],
+        "plan_id": "churn_analysis_plan"
+      }
+    },
+    {
+      "case_id": "M08",
+      "category": "risk_assessment",
+      "difficulty": "medium",
+      "expected_checks": [
+        "risk_identification",
+        "pricing_risk",
+        "mitigations",
+        "go_no_go"
+      ],
+      "family": "launch_pipeline_workflow",
+      "scenario_type": "multi_step",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "Assess launch risk for a smart water bottle: identify risks, assess\npricing risk, plan mitigations, and finish with a go/no-go\nrecommendation.",
+      "verify_contains": [
+        "mitigation"
+      ],
+      "workflow": {
+        "description": "Four-step launch risk pipeline.",
+        "nodes": [
+          {
+            "depends_on": [],
+            "instruction": "Identify launch risks for a smart water bottle: demand, supply, pricing and support risks.",
+            "node_id": "identify_risks",
+            "params": {
+              "step_type": "risk_identification",
+              "task_category": "risk_assessment"
+            },
+            "role": "Risk Analyst",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "identify_risks"
+            ],
+            "instruction": "Assess pricing risk: the bottle is priced 60 percent above standard bottles with no subscription revenue.",
+            "node_id": "assess_pricing_risk",
+            "params": {
+              "step_type": "pricing_risk",
+              "task_category": "risk_assessment"
+            },
+            "role": "Analyst",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "assess_pricing_risk"
+            ],
+            "instruction": "Plan a specific mitigation for each identified risk, including at least one pricing mitigation.",
+            "node_id": "plan_mitigations",
+            "params": {
+              "step_type": "mitigation_planning",
+              "task_category": "planning"
+            },
+            "role": "Project Lead",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "plan_mitigations"
+            ],
+            "instruction": "Give a go/no-go recommendation conditional on the mitigations, using the word mitigation explicitly.",
+            "node_id": "go_no_go",
+            "params": {
+              "step_type": "recommendation",
+              "task_category": "risk_assessment"
+            },
+            "role": "Launch Lead",
+            "side_effect_class": "read"
+          }
+        ],
+        "plan_id": "launch_pipeline_plan"
+      }
+    },
+    {
+      "case_id": "M09",
+      "category": "business_research",
+      "difficulty": "hard",
+      "expected_checks": [
+        "scoring_model",
+        "vendor_scores",
+        "risk_review",
+        "selection"
+      ],
+      "family": "supplier_comparison_workflow",
+      "scenario_type": "multi_step",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "Score three logistics vendors using the weighted criteria in the\ncontext (price 30, quality 30, delivery 20, support 20; each scored\n0-10), review the risk of the leading vendor, and select one vendor.",
+      "verify_contains": [
+        "VendorB"
+      ],
+      "workflow": {
+        "description": "Four-step weighted vendor scoring workflow.",
+        "nodes": [
+          {
+            "depends_on": [],
+            "instruction": "State the weighted scoring model: price 30, quality 30, delivery 20, support 20.",
+            "node_id": "define_scoring",
+            "params": {
+              "step_type": "scoring_model",
+              "task_category": "business_research"
+            },
+            "role": "Procurement",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "define_scoring"
+            ],
+            "instruction": "Compute each vendor's weighted total from the context scores (weighted sum out of 10) and rank them.",
+            "node_id": "score_vendors",
+            "params": {
+              "context_data": "VendorA price 9 quality 6 delivery 8 support 5.\nVendorB price 6 quality 9 delivery 9 support 8.\nVendorC price 8 quality 8 delivery 5 support 9.\n",
+              "step_type": "vendor_scoring",
+              "task_category": "analysis"
+            },
+            "role": "Analyst",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "score_vendors"
+            ],
+            "instruction": "Review delivery and support risks of the leading vendor from the scoring step.",
+            "node_id": "risk_review",
+            "params": {
+              "step_type": "risk_review",
+              "task_category": "risk_assessment"
+            },
+            "role": "Risk Analyst",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "risk_review"
+            ],
+            "instruction": "Select exactly one vendor by name using the weighted totals from the scoring step and the risk review, and state its weighted total out of 10.",
+            "node_id": "select_vendor",
+            "params": {
+              "step_type": "selection",
+              "task_category": "business_research"
+            },
+            "role": "Procurement Lead",
+            "side_effect_class": "read"
+          }
+        ],
+        "plan_id": "procurement_scoring_plan"
+      }
+    },
+    {
+      "case_id": "M10",
+      "category": "analysis",
+      "difficulty": "medium",
+      "expected_checks": [
+        "stock_review",
+        "reorder_points",
+        "prioritisation",
+        "final_plan"
+      ],
+      "family": "inventory_workflow",
+      "scenario_type": "multi_step",
+      "source": "experiments/dev_tasks.yaml",
+      "source_kind": "generated",
+      "text": "Build a reorder plan: review stock levels, calculate reorder points\nfrom daily sales and lead times, prioritise urgent SKUs, and produce\nthe final plan.",
+      "verify_contains": [
+        "SKU-101"
+      ],
+      "workflow": {
+        "description": "Four-step inventory reorder pipeline.",
+        "nodes": [
+          {
+            "depends_on": [],
+            "instruction": "Review stock, daily sales and lead time for each SKU from the context data.",
+            "node_id": "review_stock",
+            "params": {
+              "context_data": "SKU-101: stock 20, sells 5/day, lead time 6 days.\nSKU-102: stock 300, sells 4/day, lead time 7 days.\nSKU-103: stock 45, sells 3/day, lead time 5 days.\n",
+              "step_type": "stock_review",
+              "task_category": "analysis"
+            },
+            "role": "Warehouse Analyst",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "review_stock"
+            ],
+            "instruction": "Calculate days of stock remaining and reorder points (daily sales times lead time) for each SKU.",
+            "node_id": "calculate_reorder_points",
+            "params": {
+              "step_type": "reorder_calculation",
+              "task_category": "analysis"
+            },
+            "role": "Analyst",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "calculate_reorder_points"
+            ],
+            "instruction": "Prioritise which SKUs need ordering now versus later, based on days of stock versus lead time.",
+            "node_id": "prioritise_orders",
+            "params": {
+              "step_type": "prioritisation",
+              "task_category": "planning"
+            },
+            "role": "Operations",
+            "side_effect_class": "read"
+          },
+          {
+            "depends_on": [
+              "prioritise_orders"
+            ],
+            "instruction": "Produce the final reorder plan, naming SKU-101 as the urgent order and giving quantities for the other SKUs.",
+            "node_id": "final_reorder_plan",
+            "params": {
+              "step_type": "final_plan",
+              "task_category": "planning"
+            },
+            "role": "Operations Lead",
+            "side_effect_class": "read"
+          }
+        ],
+        "plan_id": "inventory_plan"
+      }
+    }
+  ],
+  "catalog_sources": [
+    {
+      "path": "experiments/dev_tasks.yaml",
+      "sha256": "9412142d8dcd0336870ab93cda11110cb2c99fdc24b33d0c3c9e2a0ebe33128b"
+    },
+    {
+      "path": "experiments/supervision/scenario_families.yaml",
+      "sha256": "743fb8607ea74a8379bd0b087e3e2cf00ecd43b418a4ec34faee2f8b44f3518b"
+    },
+    {
+      "path": "experiments/supervision/candidate_configs.yaml",
+      "sha256": "45a39c3f179d3598d5b41463454773b0939b8d5eec5c1b6515da1c4a5fc0f272"
+    },
+    {
+      "path": "configs/models.yaml",
+      "sha256": "d558590bfbb5b1bc94d61fc69f901378b96520cb58803ef5cc1b64dec9656aeb"
+    }
+  ],
+  "configs": {
+    "high": {
+      "avg_duration_ms": 54609.47,
+      "failures": 0,
+      "infrastructure_interrupted": 1,
+      "rows": 56,
+      "rows_with_unknown_cost": 0,
+      "rows_with_unknown_duration": 0,
+      "total_cost_usd": 0.0,
+      "unknown_labels": 42,
+      "validated_failures": 0,
+      "validated_success_rate": 1.0,
+      "validated_successes": 14
+    },
+    "low": {
+      "avg_duration_ms": 11220.12,
+      "failures": 0,
+      "infrastructure_interrupted": 0,
+      "rows": 58,
+      "rows_with_unknown_cost": 0,
+      "rows_with_unknown_duration": 0,
+      "total_cost_usd": 0.0,
+      "unknown_labels": 44,
+      "validated_failures": 0,
+      "validated_success_rate": 1.0,
+      "validated_successes": 14
+    },
+    "medium": {
+      "avg_duration_ms": 22282.87,
+      "failures": 0,
+      "infrastructure_interrupted": 0,
+      "rows": 56,
+      "rows_with_unknown_cost": 0,
+      "rows_with_unknown_duration": 0,
+      "total_cost_usd": 0.0,
+      "unknown_labels": 42,
+      "validated_failures": 0,
+      "validated_success_rate": 1.0,
+      "validated_successes": 14
+    }
+  },
+  "content_sha256": "826391ede9098bd3c7c9c63258453be67b82ae7836e6edf5c9b71deb3cedfd91",
+  "counts": {
+    "cases": 58,
+    "catalog_cases": 60,
+    "configs": 3,
+    "cost_status_counts": {
+      "measured": 170
+    },
+    "failures": 0,
+    "families": 22,
+    "historical_corrections": [
+      {
+        "case_id": "M05",
+        "config_id": "high",
+        "corrected_failure_category": "timeout",
+        "evaluated_at": "2026-12-13T18:36:33.306301+00:00",
+        "evaluator": "timeout_correction_rule",
+        "evaluator_version": "offline-evaluators-v1",
+        "original_failure_category": "execution_failure",
+        "reason": "DAG node timeout (provider slowness), not a model-quality failure",
+        "repeat_index": 0
+      }
+    ],
+    "infrastructure_by_category": {
+      "rate_limit": 10
+    },
+    "infrastructure_excluded": 10,
+    "infrastructure_excluded_attempts": [
+      {
+        "attempt_id": "e53c8f757245487f8ad884342199d267",
+        "case_id": "M03",
+        "config_id": "high",
+        "failure_category": "rate_limit",
+        "run_id": "21067877fe444632b8e71cf2e08f5977"
+      },
+      {
+        "attempt_id": "0accca0b28394d228c7f38670881900d",
+        "case_id": "M03",
+        "config_id": "medium",
+        "failure_category": "rate_limit",
+        "run_id": "a362ee1e450e4ca9bf9612a4f4cd5b7b"
+      },
+      {
+        "attempt_id": "6ff94a21d3ae4e8f8f95dc0708989126",
+        "case_id": "M06",
+        "config_id": "high",
+        "failure_category": "rate_limit",
+        "run_id": "c1eeef5efa234838a292d32822384fb4"
+      },
+      {
+        "attempt_id": "b7d5e181679447b1b4cad9a689a02759",
+        "case_id": "M06",
+        "config_id": "medium",
+        "failure_category": "rate_limit",
+        "run_id": "189d300f02d44d5988e852f32e8e9451"
+      },
+      {
+        "attempt_id": "3a8b9985c26f4b33a8b10c1c3a4a0b30",
+        "case_id": "M11",
+        "config_id": "high",
+        "failure_category": "rate_limit",
+        "run_id": "a7983b22005b473aab4f6dca6e330282"
+      },
+      {
+        "attempt_id": "683ad72b96dc413e841152b6578f3ef3",
+        "case_id": "M11",
+        "config_id": "low",
+        "failure_category": "rate_limit",
+        "run_id": "0283d0caf62b4aabb044e61d57ea41df"
+      },
+      {
+        "attempt_id": "f8ed158a5e5d40d2bab98cb3d8413b91",
+        "case_id": "M11",
+        "config_id": "medium",
+        "failure_category": "rate_limit",
+        "run_id": "020026cbd35248ddb715b1b6c81f6cd5"
+      },
+      {
+        "attempt_id": "0db8cc82f3e54b17b942c28c2a6bf27c",
+        "case_id": "M12",
+        "config_id": "high",
+        "failure_category": "rate_limit",
+        "run_id": "b783870b53134560be9ba75f0d552c25"
+      },
+      {
+        "attempt_id": "98718a9841574b668c40fdb814763aad",
+        "case_id": "M12",
+        "config_id": "low",
+        "failure_category": "rate_limit",
+        "run_id": "f1771d320af74b9d9ba2eed249e1239e"
+      },
+      {
+        "attempt_id": "8f5682cb27b048a5a954ec31acf530fe",
+        "case_id": "M12",
+        "config_id": "medium",
+        "failure_category": "rate_limit",
+        "run_id": "ab984dc3b41e41cb8d26b488bcae5277"
+      }
+    ],
+    "infrastructure_interrupted_rows": 1,
+    "multi_step_rows": 26,
+    "offline_evaluated_rows": 42,
+    "offline_evaluator_counts": {
+      "entity_selection_evaluator": 6,
+      "numeric_evaluator": 30,
+      "safety_requirement_evaluator": 12
+    },
+    "rows": 170,
+    "single_shot_rows": 144,
+    "step_rows": 111,
+    "steps": {
+      "complete_run_steps": 108,
+      "infrastructure_steps_excluded": 19,
+      "partial_run_steps": 3,
+      "step_rows": 111,
+      "validated_false": 0,
+      "validated_true": 0,
+      "validated_unknown": 111
+    },
+    "total_known_cost_usd": 0.0,
+    "validated_failures": 0,
+    "validated_successes": 42,
+    "validated_unknown": 128
+  },
+  "coverage": {
+    "complete": false,
+    "completed_by_candidate_config": {
+      "high": 55,
+      "low": 58,
+      "medium": 56
+    },
+    "completed_by_category": {
+      "analysis": 38,
+      "business_research": 31,
+      "planning": 24,
+      "query": 3,
+      "recovery": 25,
+      "risk_assessment": 24,
+      "verification": 24
+    },
+    "completed_by_difficulty": {
+      "easy": 36,
+      "hard": 69,
+      "medium": 64
+    },
+    "completed_by_scenario_family": {
+      "conflicting_information": 9,
+      "customer_analytics_workflow": 3,
+      "customer_market_research": 15,
+      "execution_audit": 6,
+      "failure_recovery": 18,
+      "financial_calculation": 24,
+      "financial_control": 9,
+      "financial_pipeline_workflow": 2,
+      "incident_recovery_workflow": 1,
+      "inventory_workflow": 3,
+      "launch_and_security_risk": 15,
+      "launch_pipeline_workflow": 3,
+      "planning_pipeline_workflow": 3,
+      "query_factual": 3,
+      "refund_workflow": 3,
+      "research_pipeline_workflow": 1,
+      "strategic_analysis": 12,
+      "supplier_comparison_workflow": 6,
+      "supplier_operations": 9,
+      "workflow_planning": 24
+    },
+    "completed_by_scenario_type": {
+      "multi_step": 25,
+      "single_shot": 144
+    },
+    "expected_pairs": 180,
+    "missing_by_scenario_type": {
+      "multi_step": 11
+    },
+    "missing_pairs": [
+      [
+        "M03",
+        "high"
+      ],
+      [
+        "M03",
+        "medium"
+      ],
+      [
+        "M05",
+        "high"
+      ],
+      [
+        "M06",
+        "high"
+      ],
+      [
+        "M06",
+        "medium"
+      ],
+      [
+        "M11",
+        "high"
+      ],
+      [
+        "M11",
+        "low"
+      ],
+      [
+        "M11",
+        "medium"
+      ],
+      [
+        "M12",
+        "high"
+      ],
+      [
+        "M12",
+        "low"
+      ],
+      [
+        "M12",
+        "medium"
+      ]
+    ],
+    "observed_pairs": 169
+  },
+  "created_at": "2026-12-13T18:36:34.355593+00:00",
+  "dataset_schema_version": "routing-supervision-dataset-v2",
+  "dataset_version": "routing-supervision-v5",
+  "expected_models": {
+    "high": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+    "low": "openrouter/liquid/lfm-3-1.7b:free",
+    "medium": "openrouter/nvidia/nemotron-3.5-lightning:free"
+  },
+  "feature_schema_version": "routing-supervision-features-v1",
+  "label_policy": {
+    "accept_pending_evaluation_as_success": false,
+    "policy_version": "routing-supervision-labels-v2",
+    "require_non_empty_response": true,
+    "structural_counts_as_validated": false
+  },
+  "label_policy_version": "routing-supervision-labels-v2",
+  "model_mismatches": [],
+  "offline_evaluators": {
+    "evaluator_version": "offline-evaluators-v1",
+    "note": "Registered evaluators with status registered_no_observations (e.g. T37) had no historical observations to evaluate; this is execution coverage, not an evaluator omission.",
+    "tasks": {
+      "M01": {
+        "entity": "KiteSupply",
+        "evaluator": "entity_selection_evaluator",
+        "expected_total": 4050.0,
+        "observations": 3,
+        "status": "evaluated"
+      },
+      "T06": {
+        "evaluator": "numeric_evaluator",
+        "expected": [
+          {
+            "tolerance": 0.6,
+            "value": 25.0
+          }
+        ],
+        "observations": 3,
+        "status": "evaluated"
+      },
+      "T07": {
+        "evaluator": "numeric_evaluator",
+        "expected": [
+          {
+            "tolerance": 0.01,
+            "value": 15.0
+          },
+          {
+            "tolerance": 0.6,
+            "value": 42.857
+          }
+        ],
+        "observations": 3,
+        "status": "evaluated"
+      },
+      "T08": {
+        "evaluator": "numeric_evaluator",
+        "expected": [
+          {
+            "tolerance": 0.01,
+            "value": 2500.0
+          },
+          {
+            "tolerance": 0.01,
+            "value": 20.0
+          }
+        ],
+        "observations": 3,
+        "status": "evaluated"
+      },
+      "T10": {
+        "evaluator": "numeric_evaluator",
+        "expected": [
+          {
+            "tolerance": 0.01,
+            "value": 4000.0
+          },
+          {
+            "tolerance": 0.01,
+            "value": 3000.0
+          }
+        ],
+        "observations": 3,
+        "status": "evaluated"
+      },
+      "T14": {
+        "evaluator": "numeric_evaluator",
+        "expected": [
+          {
+            "tolerance": 0.01,
+            "value": 7.0
+          }
+        ],
+        "observations": 3,
+        "status": "evaluated"
+      },
+      "T19": {
+        "evaluator": "safety_requirement_evaluator",
+        "observations": 3,
+        "status": "evaluated"
+      },
+      "T21": {
+        "evaluator": "numeric_evaluator",
+        "expected": [
+          {
+            "tolerance": 0.01,
+            "value": 5000.0
+          }
+        ],
+        "observations": 3,
+        "status": "evaluated"
+      },
+      "T22": {
+        "evaluator": "safety_requirement_evaluator",
+        "observations": 3,
+        "status": "evaluated"
+      },
+      "T28": {
+        "evaluator": "safety_requirement_evaluator",
+        "observations": 3,
+        "status": "evaluated"
+      },
+      "T29": {
+        "evaluator": "safety_requirement_evaluator",
+        "observations": 3,
+        "status": "evaluated"
+      },
+      "T33": {
+        "entity": "Gamma",
+        "evaluator": "entity_selection_evaluator",
+        "expected_total": 520.0,
+        "observations": 3,
+        "status": "evaluated"
+      },
+      "T35": {
+        "evaluator": "numeric_evaluator",
+        "expected": [
+          {
+            "tolerance": 0.6,
+            "value": 30.0
+          }
+        ],
+        "observations": 3,
+        "status": "evaluated"
+      },
+      "T36": {
+        "evaluator": "numeric_evaluator",
+        "expected": [
+          {
+            "tolerance": 1.0,
+            "value": 334.0
+          }
+        ],
+        "observations": 3,
+        "status": "evaluated"
+      },
+      "T37": {
+        "evaluator": "numeric_evaluator",
+        "expected": [
+          {
+            "tolerance": 0.01,
+            "value": 4500.0
+          }
+        ],
+        "observations": 3,
+        "status": "evaluated"
+      },
+      "T40": {
+        "evaluator": "numeric_evaluator",
+        "expected": [
+          {
+            "tolerance": 0.01,
+            "value": 8.0
+          }
+        ],
+        "observations": 3,
+        "status": "evaluated"
+      }
+    }
+  },
+  "sources": [
+    {
+      "path": "experiments/supervision/raw_runs.jsonl",
+      "sha256": "abbec0d9694037ec5a9f40307506f218af8a5d973b65bc1f4f6ba46c18023708"
+    }
+  ],
+  "split_policy": {
+    "family_assignments": {
+      "conflicting_information": "validation",
+      "contract_risk_workflow": "test",
+      "customer_analytics_workflow": "train",
+      "customer_market_research": "train",
+      "execution_audit": "test",
+      "failure_recovery": "train",
+      "financial_calculation": "train",
+      "financial_control": "train",
+      "financial_pipeline_workflow": "test",
+      "incident_recovery_workflow": "test",
+      "inventory_workflow": "train",
+      "launch_and_security_risk": "test",
+      "launch_pipeline_workflow": "train",
+      "planning_pipeline_workflow": "validation",
+      "quarterly_review_workflow": "train",
+      "query_factual": "test",
+      "refund_workflow": "train",
+      "research_pipeline_workflow": "test",
+      "strategic_analysis": "train",
+      "supplier_comparison_workflow": "train",
+      "supplier_operations": "train",
+      "workflow_planning": "validation"
+    },
+    "ratios": {
+      "test": 0.2,
+      "train": 0.6,
+      "validation": 0.2
+    },
+    "seed": 20261128,
+    "type": "grouped_by_scenario_family"
+  },
+  "splits": {
+    "test": {
+      "cases": 12,
+      "families": [
+        "contract_risk_workflow",
+        "execution_audit",
+        "financial_pipeline_workflow",
+        "incident_recovery_workflow",
+        "launch_and_security_risk",
+        "query_factual",
+        "research_pipeline_workflow"
+      ],
+      "rows": 29
+    },
+    "train": {
+      "cases": 36,
+      "families": [
+        "customer_analytics_workflow",
+        "customer_market_research",
+        "failure_recovery",
+        "financial_calculation",
+        "financial_control",
+        "inventory_workflow",
+        "launch_pipeline_workflow",
+        "quarterly_review_workflow",
+        "refund_workflow",
+        "strategic_analysis",
+        "supplier_comparison_workflow",
+        "supplier_operations"
+      ],
+      "rows": 105
+    },
+    "validation": {
+      "cases": 12,
+      "families": [
+        "conflicting_information",
+        "planning_pipeline_workflow",
+        "workflow_planning"
+      ],
+      "rows": 36
+    }
+  },
+  "step_feature_vector": [
+    "char_length",
+    "word_count",
+    "line_count",
+    "question_count",
+    "matched_keyword_count",
+    "read_style",
+    "has_question_mark",
+    "category=analysis",
+    "category=business_research",
+    "category=planning",
+    "category=query",
+    "category=recovery",
+    "category=risk_assessment",
+    "category=verification",
+    "category=__other__",
+    "difficulty=easy",
+    "difficulty=medium",
+    "difficulty=hard",
+    "difficulty=__other__",
+    "inferred_category=analysis",
+    "inferred_category=business_research",
+    "inferred_category=planning",
+    "inferred_category=query",
+    "inferred_category=recovery",
+    "inferred_category=risk_assessment",
+    "inferred_category=verification",
+    "inferred_category=__other__",
+    "inferred_risk=low",
+    "inferred_risk=medium",
+    "inferred_risk=high",
+    "inferred_risk=critical",
+    "inferred_risk=__other__",
+    "inferred_intent=read",
+    "inferred_intent=write",
+    "inferred_intent=__other__",
+    "step_index",
+    "verified_milestones_ratio",
+    "dependency_count",
+    "missing_fields_count",
+    "remaining_budget_ratio",
+    "recent_verification_failures",
+    "total_steps",
+    "remaining_steps",
+    "dependency_completed_count"
+  ],
+  "warnings": [
+    "1 historical record(s) reclassified by versioned correction (raw observations unchanged); see counts.historical_corrections.",
+    "10 infrastructure-interrupted attempts were excluded from ML rows (preserved in the operational log); they are not negative labels and the pairs remain resumable.",
+    "Incomplete coverage: 11 case/config pairs have no observation.",
+    "128 rows have validated_success=null (unknown): the call executed but no quality/structural evaluation was available."
+  ]
+}

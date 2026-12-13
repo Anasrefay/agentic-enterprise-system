@@ -119,7 +119,8 @@ def test_resume_skips_successes_and_retries_failures(tmp_path):
 
     def only_low_works(decision, text, role):
         if decision.selected_model == "high" or decision.selected_model == "medium":
-            raise RuntimeError("temporary")
+            # Infrastructure failure: retried on resume, never a completed eval.
+            raise RuntimeError("litellm.RateLimitError: 429 rate limit exceeded")
         return make_response()
 
     first = run_candidate_configs(

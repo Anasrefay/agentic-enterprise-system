@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from routing.supervision.io import display_path, read_jsonl
-from routing.supervision.types import RunObservation
+from routing.supervision.types import OBSERVATION_SCHEMA_VERSION, RunObservation
 
 
 def _first(record: dict[str, Any], *names: str) -> Any:
@@ -43,7 +43,7 @@ def normalize_observation(
     cost = _first(record, "cost_usd")
     timestamp = str(_first(record, "timestamp", "created_at") or "")
 
-    return RunObservation(
+    observation = RunObservation(
         case_id=str(case_id),
         config_id=str(config_id),
         status=status,
@@ -67,8 +67,37 @@ def normalize_observation(
         resolved_model=record.get("resolved_model"),
         run_batch_id=str(record.get("run_batch_id") or ""),
         source=str(record.get("source") or source),
-        schema_version=str(record.get("schema_version") or ""),
+        schema_version=str(record.get("schema_version") or OBSERVATION_SCHEMA_VERSION),
+        task_id=str(record.get("task_id") or case_id),
+        run_id=str(record.get("run_id") or ""),
+        attempt_id=str(record.get("attempt_id") or ""),
+        provider=str(record.get("provider") or ""),
+        failure_category=record.get("failure_category"),
+        http_status=(
+            int(record["http_status"]) if record.get("http_status") is not None else None
+        ),
+        retry_count=int(record.get("retry_count") or 0),
+        recovery_status=str(record.get("recovery_status") or ""),
+        cached_tokens=int(record.get("cached_tokens") or 0),
+        cost_status=str(record.get("cost_status") or (
+            "measured" if cost is not None else "unavailable")),
+        pricing_source=str(record.get("pricing_source") or ""),
+        scenario_type=str(record.get("scenario_type") or "single_shot"),
+        step_count=int(record.get("step_count") or 0),
+        structural_pass=(
+            bool(record["structural_pass"])
+            if record.get("structural_pass") is not None else None
+        ),
+        verification_kind=str(record.get("verification_kind") or ""),
     )
+    # Reclassify legacy failures (e.g. v1 rows whose only trace is a
+    # "litellm.RateLimitError ... 429" message) instead of inheriting the
+    # old negative label.
+    if observation.status == "failed" and not observation.failure_category:
+        from routing.supervision.failures import classify_observation
+
+        object.__setattr__(observation, "failure_category", classify_observation(observation))
+    return observation
 
 
 def load_observations(
@@ -97,10 +126,24 @@ def dedupe_latest(
 
     Timestamps are ISO-8601 strings, so lexical ordering is chronological. Ties
     fall back to the input order, keeping later files authoritative.
+
+    Infrastructure-interrupted attempts never outrank a genuine observation
+    for the same key: a later rate-limit retry failure must not erase an
+    earlier completed evaluation. Among infrastructure attempts only, the
+    latest is kept (for operational reporting).
     """
-    latest: dict[tuple[str, str, int], tuple[tuple[str, int], RunObservation]] = {}
+    from routing.supervision.failures import classify_observation
+
+    latest: dict[tuple[str, str, int], tuple[tuple[int, str, int], RunObservation]] = {}
     for index, observation in enumerate(observations):
-        rank = (observation.timestamp or "", index)
+        is_infra = (
+            observation.status == "failed"
+            and classify_observation(observation) in {
+                "rate_limit", "quota_exhausted", "invalid_key", "provider_outage",
+                "network_failure", "timeout", "model_unavailable",
+            }
+        )
+        rank = (0 if is_infra else 1, observation.timestamp or "", index)
         previous = latest.get(observation.key)
         if previous is None or rank > previous[0]:
             latest[observation.key] = (rank, observation)
