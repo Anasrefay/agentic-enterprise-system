@@ -31,13 +31,14 @@ class NodeStatus(str, Enum):
     AWAITING_APPROVAL = "awaiting_approval"
     RUNNING = "running"
     COMPLETED = "completed"  # terminal
+    INVALIDATED = "invalidated"
     FAILED = "failed"        # terminal (needs reason)
     BLOCKED = "blocked"      # terminal (needs reason)
 
 
 TERMINAL_TASK = frozenset({TaskStatus.COMPLETED, TaskStatus.BLOCKED,
                            TaskStatus.FAILED, TaskStatus.CANCELLED})
-TERMINAL_NODE = frozenset({NodeStatus.COMPLETED, NodeStatus.FAILED, NodeStatus.BLOCKED})
+TERMINAL_NODE = frozenset({NodeStatus.FAILED, NodeStatus.BLOCKED})
 
 
 class TransitionRecord(BaseModel):
@@ -60,6 +61,7 @@ class TaskState(BaseModel):
     node_status: dict[str, NodeStatus] = Field(default_factory=dict)
     node_reasons: dict[str, str] = Field(default_factory=dict)
     results: dict[str, StepResult] = Field(default_factory=dict)
+    authoritative_facts: dict[str, str] = Field(default_factory=dict)
     attempts: dict[str, int] = Field(default_factory=dict)
     approvals: dict[str, bool] = Field(default_factory=dict)  # node_id -> approved?
     history: list[TransitionRecord] = Field(default_factory=list)

@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from knowledge.coverage import MIN_COVERAGE, CoverageGate
 from knowledge.dense import DenseIndex
 from knowledge.evidence import DEFAULT_TENANT_ID, Authority
 from knowledge.lexical import Bm25Index
@@ -20,9 +21,10 @@ def reciprocal_rank_fusion(rankings, k=RRF_K):
 
 
 class Retriever:
-    def __init__(self, items=None, embedder=None, dense_min_score=0.2):
+    def __init__(self, items=None, embedder=None, dense_min_score=0.2, min_coverage=MIN_COVERAGE):
         self.items = list(items) if items is not None else load_corpus()
         self.index = Bm25Index(self.items)
+        self.gate = CoverageGate(self.items, self.index.idf, min_coverage)
         self.embedder = embedder
         self.dense_min_score = dense_min_score
         self._dense = None
@@ -70,6 +72,8 @@ class Retriever:
         if k <= 0:
             return []
         allowed = self.eligible_ids(as_of, tenant_id)
+        if not self.gate.passes(query, allowed):
+            return []
         results = self._ranked(query, allowed, mode)
         weighted = [
             (score * AUTHORITY_WEIGHTS.get(e.authority, 1.0), e) for e, score in results

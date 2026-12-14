@@ -47,7 +47,8 @@ def test_structured_planner_produces_typed_plans_for_three_patterns():
     assert isinstance(par, Plan)
 
     assert [n.node_id for n in single.nodes] == ["single_agent"]
-    assert [n.depends_on for n in seq.nodes] == [(), ("collect_order",), ("assess_policy",)]
+    assert [n.node_id for n in seq.nodes] == ["collect_order","assess_policy","prepare_refund","compose_decision","commit_refund",]
+    assert [n.depends_on for n in seq.nodes] == [(),("collect_order",),("assess_policy",),("prepare_refund",),("compose_decision",),]
     assert [n.node_id for n in par.nodes] == ["read_order", "read_policy", "merge_snapshot"]
     assert par.nodes[0].depends_on == ()
     assert par.nodes[1].depends_on == ()
@@ -96,3 +97,32 @@ def test_cli_json_output_shape():
     payload = orch.run_case(get_case("SA-01")).to_dict()
     assert json.loads(json.dumps(payload))["status"] == "completed"
     assert "case_id" in payload and "reason" in payload and "pattern" in payload
+
+def test_refund_workflow_requires_approval_before_commit():
+    orchestrator = WorkflowOrchestrator()
+
+    # Approval denied: refund must not be committed.
+    denied = orchestrator.run_case_id("SS-06")
+
+    assert denied.status == "blocked"
+    assert denied.node_statuses["prepare_refund"] == "completed"
+    assert denied.node_statuses["commit_refund"] == "blocked"
+    assert "approval denied" in denied.node_reasons["commit_refund"]
+    assert denied.outputs["prepare_refund"]["prepared"] is True
+    assert "commit_refund" not in denied.outputs
+
+    # Approval granted: refund should be committed.
+    approved = orchestrator.run_case_id("SS-07")
+
+    assert approved.status == "completed"
+    assert approved.node_statuses["commit_refund"] == "completed"
+
+    committed = approved.outputs["commit_refund"]
+
+    assert committed["success"] is True
+    assert committed["status"] == "committed"
+    assert committed["order_status"] == "refunded"
+    assert committed["refund_amount"] == "301.00"
+    assert committed["order_version"] == 2
+    assert committed["refund_id"]
+    assert committed["operation_id"]

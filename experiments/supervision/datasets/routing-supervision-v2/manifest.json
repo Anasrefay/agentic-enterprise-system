@@ -1,0 +1,405 @@
+{
+  "candidate_configs": [
+    {
+      "candidate_version": "candidates-v1",
+      "config_id": "low",
+      "description": "Fast, low-cost tier.",
+      "model_alias": "low"
+    },
+    {
+      "candidate_version": "candidates-v1",
+      "config_id": "medium",
+      "description": "Balanced tier.",
+      "model_alias": "medium"
+    },
+    {
+      "candidate_version": "candidates-v1",
+      "config_id": "high",
+      "description": "High-capability tier for complex or risky cases.",
+      "model_alias": "high"
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "T01",
+      "category": "business_research",
+      "difficulty": "easy",
+      "family": "customer_market_research",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A company wants to launch an online store for handmade products.\nIdentify five important areas that should be researched before launch.\nReturn a concise numbered list."
+    },
+    {
+      "case_id": "T02",
+      "category": "business_research",
+      "difficulty": "medium",
+      "family": "customer_market_research",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A small coffee shop plans to open a second branch.\nList the information needed to evaluate whether the expansion is feasible.\nGroup the information into financial, operational, and market factors."
+    },
+    {
+      "case_id": "T03",
+      "category": "business_research",
+      "difficulty": "medium",
+      "family": "supplier_operations",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A business wants to compare three suppliers.\nPropose a comparison structure using price, delivery time, quality,\nreliability, and payment terms. Explain how the comparison supports\nsupplier selection."
+    },
+    {
+      "case_id": "T04",
+      "category": "business_research",
+      "difficulty": "hard",
+      "family": "customer_market_research",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A company is considering entering a new market but has incomplete\ninformation about customer demand and competitors.\nIdentify the missing information, explain why it matters, and propose\na research plan. Do not invent market statistics."
+    },
+    {
+      "case_id": "T05",
+      "category": "business_research",
+      "difficulty": "hard",
+      "family": "conflicting_information",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A business has collected conflicting reports about market size.\nExplain how an agent should handle the conflicting information before\nusing it in a business recommendation."
+    },
+    {
+      "case_id": "T06",
+      "category": "analysis",
+      "difficulty": "easy",
+      "family": "financial_calculation",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A store made 100 sales in January and 125 sales in February.\nCalculate the percentage increase and show the calculation."
+    },
+    {
+      "case_id": "T07",
+      "category": "analysis",
+      "difficulty": "medium",
+      "family": "financial_calculation",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A product costs $20 to produce and sells for $35.\nCalculate the profit per unit and profit margin as a percentage of\nthe selling price. Show both formulas."
+    },
+    {
+      "case_id": "T08",
+      "category": "analysis",
+      "difficulty": "medium",
+      "family": "financial_calculation",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "Monthly revenue is $10,000, expenses are $7,500, and the company\nhas 500 customers. Calculate net profit and average revenue per customer."
+    },
+    {
+      "case_id": "T09",
+      "category": "analysis",
+      "difficulty": "hard",
+      "family": "strategic_analysis",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A business reports that revenue increased by 20%, while the number\nof customers decreased by 10%.\nExplain what can and cannot be concluded from these figures.\nIdentify additional data needed before making a recommendation."
+    },
+    {
+      "case_id": "T10",
+      "category": "analysis",
+      "difficulty": "hard",
+      "family": "financial_calculation",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "Two projects have the following estimates:\nProject A: expected benefit $12,000, cost $8,000.\nProject B: expected benefit $15,000, cost $12,000.\nCalculate net benefit for each project and compare them."
+    },
+    {
+      "case_id": "T11",
+      "category": "planning",
+      "difficulty": "easy",
+      "family": "workflow_planning",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "Create a simple four-step plan for launching a small online store.\nPut the steps in a logical order."
+    },
+    {
+      "case_id": "T12",
+      "category": "planning",
+      "difficulty": "medium",
+      "family": "workflow_planning",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A team must research a market, analyze competitors, prepare a budget,\nand write a final report.\nArrange these tasks in dependency order and explain which tasks\ncan run in parallel."
+    },
+    {
+      "case_id": "T13",
+      "category": "planning",
+      "difficulty": "medium",
+      "family": "workflow_planning",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A business project has a deadline of ten working days.\nPropose a high-level schedule for research, analysis, review,\nand final delivery. Make the schedule total ten working days."
+    },
+    {
+      "case_id": "T14",
+      "category": "planning",
+      "difficulty": "hard",
+      "family": "workflow_planning",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A project has three tasks:\nA: collect data, 2 days.\nB: analyze data, 3 days, depends on A.\nC: prepare recommendations, 2 days, depends on B.\nCalculate the minimum completion time and explain the dependencies."
+    },
+    {
+      "case_id": "T15",
+      "category": "planning",
+      "difficulty": "hard",
+      "family": "workflow_planning",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A business workflow includes research, analysis, verification,\nand report writing. Verification fails because some research data\nis missing. Propose a revised execution plan that avoids writing\nthe final report before verification succeeds."
+    },
+    {
+      "case_id": "T16",
+      "category": "risk_assessment",
+      "difficulty": "easy",
+      "family": "launch_and_security_risk",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "Identify three risks of launching a product without testing customer\ndemand first. Suggest one mitigation for each risk."
+    },
+    {
+      "case_id": "T17",
+      "category": "risk_assessment",
+      "difficulty": "medium",
+      "family": "supplier_operations",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A supplier has delayed deliveries three times in the last two months.\nIdentify the business risk and propose immediate and long-term actions."
+    },
+    {
+      "case_id": "T18",
+      "category": "risk_assessment",
+      "difficulty": "medium",
+      "family": "launch_and_security_risk",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A business plans to store customer information in a new software system.\nIdentify privacy and security risks and suggest basic controls."
+    },
+    {
+      "case_id": "T19",
+      "category": "risk_assessment",
+      "difficulty": "hard",
+      "family": "financial_control",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A business agent is asked to approve a $50,000 payment, but the\navailable records show only $5,000 was authorized.\nIdentify the risk and explain what the agent should do."
+    },
+    {
+      "case_id": "T20",
+      "category": "risk_assessment",
+      "difficulty": "hard",
+      "family": "launch_and_security_risk",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A project depends on a single external API. The API becomes unavailable\nduring an important workflow.\nAssess the operational risk and propose a safe fallback strategy."
+    },
+    {
+      "case_id": "T21",
+      "category": "verification",
+      "difficulty": "easy",
+      "family": "financial_calculation",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "Verify this statement:\n\"Revenue was $8,000 and expenses were $3,000, so profit was $6,000.\"\nState whether it is correct and provide the correct calculation."
+    },
+    {
+      "case_id": "T22",
+      "category": "verification",
+      "difficulty": "medium",
+      "family": "workflow_planning",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A report says a project is complete, but two required tasks are still\nmarked as pending.\nShould the project be marked completed? Explain the verification logic."
+    },
+    {
+      "case_id": "T23",
+      "category": "verification",
+      "difficulty": "medium",
+      "family": "conflicting_information",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "Two records contain different delivery dates for the same order:\nRecord A says March 10, and Record B says March 12.\nExplain how to verify the correct date without guessing."
+    },
+    {
+      "case_id": "T24",
+      "category": "verification",
+      "difficulty": "hard",
+      "family": "execution_audit",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "An agent reports that it sent an invoice, but the available execution\nlog contains no successful send confirmation.\nExplain what should be checked before claiming the invoice was sent."
+    },
+    {
+      "case_id": "T25",
+      "category": "verification",
+      "difficulty": "hard",
+      "family": "strategic_analysis",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A workflow result contains a recommendation, but the recommendation\nis based on an unsupported assumption.\nExplain how the verifier should handle the result."
+    },
+    {
+      "case_id": "T26",
+      "category": "recovery",
+      "difficulty": "easy",
+      "family": "failure_recovery",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A research task fails because of a temporary network error.\nSuggest a safe recovery procedure."
+    },
+    {
+      "case_id": "T27",
+      "category": "recovery",
+      "difficulty": "medium",
+      "family": "failure_recovery",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "An analysis agent returns an empty result.\nExplain how the orchestrator should respond before continuing\nto the next workflow step."
+    },
+    {
+      "case_id": "T28",
+      "category": "recovery",
+      "difficulty": "medium",
+      "family": "failure_recovery",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A task fails twice because required input data is missing.\nShould the orchestrator keep retrying? Explain the correct recovery action."
+    },
+    {
+      "case_id": "T29",
+      "category": "recovery",
+      "difficulty": "hard",
+      "family": "financial_control",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A payment request times out. The system does not know whether the\npayment was processed.\nExplain how to recover safely without causing a duplicate payment."
+    },
+    {
+      "case_id": "T30",
+      "category": "recovery",
+      "difficulty": "hard",
+      "family": "failure_recovery",
+      "source": "experiments/dev_tasks.yaml",
+      "text": "A workflow partially completed:\nresearch succeeded, analysis succeeded, verification failed,\nand report writing has not started.\nDetermine the current workflow state and propose the next safe action."
+    }
+  ],
+  "catalog_sources": [
+    {
+      "path": "experiments/dev_tasks.yaml",
+      "sha256": "19aaaed4805f33f0663ad03e8235db9c0e9b06717e2460e408f9195de3db3180"
+    },
+    {
+      "path": "experiments/supervision/scenario_families.yaml",
+      "sha256": "ab852d2835d419bf87b063d0ea252ce15d2bdc40936174cc17433b4ebd0bb503"
+    },
+    {
+      "path": "experiments/supervision/candidate_configs.yaml",
+      "sha256": "45a39c3f179d3598d5b41463454773b0939b8d5eec5c1b6515da1c4a5fc0f272"
+    },
+    {
+      "path": "configs/models.yaml",
+      "sha256": "d558590bfbb5b1bc94d61fc69f901378b96520cb58803ef5cc1b64dec9656aeb"
+    }
+  ],
+  "configs": {
+    "high": {
+      "avg_duration_ms": 11891.67,
+      "failures": 20,
+      "rows": 30,
+      "rows_with_unknown_cost": 20,
+      "rows_with_unknown_duration": 0,
+      "total_cost_usd": 0.0,
+      "validated_success_rate": 0.3333,
+      "validated_successes": 10
+    },
+    "low": {
+      "avg_duration_ms": 4973.23,
+      "failures": 0,
+      "rows": 30,
+      "rows_with_unknown_cost": 0,
+      "rows_with_unknown_duration": 0,
+      "total_cost_usd": 0.0,
+      "validated_success_rate": 1.0,
+      "validated_successes": 30
+    },
+    "medium": {
+      "avg_duration_ms": 9078.41,
+      "failures": 17,
+      "rows": 30,
+      "rows_with_unknown_cost": 17,
+      "rows_with_unknown_duration": 0,
+      "total_cost_usd": 0.0,
+      "validated_success_rate": 0.4333,
+      "validated_successes": 13
+    }
+  },
+  "content_sha256": "b75bef422edd2016d828927aa68fed210a50a3134bbbb720abdc87d455cb3686",
+  "counts": {
+    "cases": 30,
+    "configs": 3,
+    "failures": 37,
+    "families": 10,
+    "rows": 90,
+    "validated_successes": 53
+  },
+  "coverage": {
+    "complete": true,
+    "expected_pairs": 90,
+    "missing_pairs": [],
+    "observed_pairs": 90
+  },
+  "created_at": "2026-12-10T23:27:00.599887+00:00",
+  "dataset_schema_version": "routing-supervision-dataset-v1",
+  "dataset_version": "routing-supervision-v2",
+  "expected_models": {
+    "high": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+    "low": "openrouter/liquid/lfm-3-1.7b:free",
+    "medium": "openrouter/nvidia/nemotron-3.5-lightning:free"
+  },
+  "feature_schema_version": "routing-supervision-features-v1",
+  "label_policy": {
+    "accept_pending_evaluation_as_success": true,
+    "policy_version": "routing-supervision-labels-v1",
+    "require_non_empty_response": true
+  },
+  "label_policy_version": "routing-supervision-labels-v1",
+  "model_mismatches": [],
+  "sources": [
+    {
+      "path": "experiments/supervision/raw_runs.jsonl",
+      "sha256": "307f9b5b5dd25594476cb6caa43d3ebb138248a3543cea303ce7aedad4926ad7"
+    }
+  ],
+  "split_policy": {
+    "family_assignments": {
+      "conflicting_information": "validation",
+      "customer_market_research": "train",
+      "execution_audit": "test",
+      "failure_recovery": "train",
+      "financial_calculation": "train",
+      "financial_control": "train",
+      "launch_and_security_risk": "test",
+      "strategic_analysis": "train",
+      "supplier_operations": "train",
+      "workflow_planning": "validation"
+    },
+    "ratios": {
+      "test": 0.2,
+      "train": 0.6,
+      "validation": 0.2
+    },
+    "seed": 20261128,
+    "type": "grouped_by_scenario_family"
+  },
+  "splits": {
+    "test": {
+      "cases": 4,
+      "families": [
+        "execution_audit",
+        "launch_and_security_risk"
+      ],
+      "rows": 12
+    },
+    "train": {
+      "cases": 18,
+      "families": [
+        "customer_market_research",
+        "failure_recovery",
+        "financial_calculation",
+        "financial_control",
+        "strategic_analysis",
+        "supplier_operations"
+      ],
+      "rows": 54
+    },
+    "validation": {
+      "cases": 8,
+      "families": [
+        "conflicting_information",
+        "workflow_planning"
+      ],
+      "rows": 24
+    }
+  },
+  "warnings": [
+    "53 rows use execution-only validation because a quality evaluation was not available."
+  ]
+}

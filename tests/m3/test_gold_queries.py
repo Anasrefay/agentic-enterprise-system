@@ -11,7 +11,7 @@ from knowledge.evidence import Authority
 KNOWLEDGE_DIR = Path(__file__).resolve().parents[2] / "knowledge"
 CORPUS_DIR = KNOWLEDGE_DIR / "corpus"
 GOLD_FILE = KNOWLEDGE_DIR / "gold_queries.yaml"
-QUERY_TYPES = {"direct", "superseded", "conflict", "glossary", "no_answer"}
+QUERY_TYPES = {"direct", "superseded", "conflict", "glossary", "no_answer", "tenant"}
 
 
 def _meta(text: str, name: str) -> str:
@@ -70,8 +70,8 @@ def test_corpus_document_metadata(key):
     assert doc["sections"] == expected_numbers
 
 
-def test_gold_file_has_at_least_20_queries():
-    assert len(QUERIES) >= 20
+def test_gold_file_has_at_least_50_queries():
+    assert len(QUERIES) >= 50
 
 
 def test_query_ids_are_unique():
