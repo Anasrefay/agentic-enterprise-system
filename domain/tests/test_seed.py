@@ -16,6 +16,7 @@ from domain.models import (
     Refund,
 )
 from domain.seed import reset_and_seed
+from domain.tools.refund import POLICY_VERSION
 
 
 @pytest.fixture
@@ -97,11 +98,11 @@ def test_refunded_order_has_matching_refund_and_operation(session):
 
 def test_return_window_rule(session):
     days_rule = session.get(
-        BusinessRule, ("return_window_days", "v1")
+        BusinessRule, ("return_window_days", POLICY_VERSION)
     )
 
     start_rule = session.get(
-        BusinessRule, ("return_window_start", "v1")
+        BusinessRule, ("return_window_start", POLICY_VERSION)
     )
 
     assert days_rule.value == "14"

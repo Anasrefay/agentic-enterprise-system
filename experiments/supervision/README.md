@@ -284,3 +284,20 @@ and `experiments/routing_comparison_full.jsonl` formats as well as native
 schema, and the newest observation per `(case, config, repeat)` wins. Legacy
 failure rows that never measured latency are built with an explicit unknown
 duration warning; new runs always record it.
+
+
+## v5 dataset card and known label limits
+
+The v5 dataset contains **170 run-level rows**. Of these, **128 rows are
+`validated_unknown`** and 42 are validated successes. All 111 step-level rows
+are currently `validated_unknown`. **10 rate-limited attempts were excluded**
+from the dataset and retained in the infrastructure/operational ledger rather
+than treated as model failures. These limits mean v5 is useful for pipeline
+and schema validation, but its labels are not sufficient to claim a reliable
+learned routing policy.
+
+The frozen selector is not wired into runtime routing. Its manifest currently
+records `feature_mode: stepwise` with dataset `routing-supervision-v2`, while
+that dataset directory has no `step_rows.jsonl` (step rows first appear in
+later dataset versions). Confirm the exact training inputs and scikit-learn
+serialization version before retraining or relying on this artifact.

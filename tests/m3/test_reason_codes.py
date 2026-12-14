@@ -1,20 +1,17 @@
-from knowledge.reason_codes import (
-    MESSAGE_TO_CODE, REASON_SECTIONS, evidence_id_for, evidence_id_for_message,
-    reason_code_from_message,
-)
+from knowledge.reason_codes import NO_POLICY, REASON_SECTIONS, evidence_id_for
 
 
-def test_every_message_has_a_known_code():
-    assert set(MESSAGE_TO_CODE.values()) <= set(REASON_SECTIONS)
+def test_all_known_codes_have_an_explicit_policy_decision():
+    assert REASON_SECTIONS
+    assert NO_POLICY
+    assert not (set(REASON_SECTIONS) & set(NO_POLICY))
 
 
-def test_known_message_maps_to_section():
-    assert evidence_id_for_message("Order is outside the return window.") == "refund-policy:2.0:3"
+def test_known_code_maps_to_policy_section():
+    assert evidence_id_for("outside_return_window") == "refund-policy:2.0:3"
 
 
-def test_message_with_no_policy_section():
-    assert reason_code_from_message("Order not found.") is None
-    assert evidence_id_for_message("Order not found.") is None
+def test_unknown_code_has_no_policy_section():
     assert evidence_id_for("no_such_code") is None
 
 

@@ -17,3 +17,8 @@ sentence-transformers
 # Orchestration workflow
 langgraph
 grandalf
+
+# Learned routing selector and experiment artifacts
+scikit-learn>=1.8,<2
+joblib>=1.5,<2
+matplotlib>=3.9,<4

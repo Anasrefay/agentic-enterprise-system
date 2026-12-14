@@ -111,8 +111,9 @@ CASES: tuple[CaseSpec, ...] = (
             "workflow": "refund_assessment",
             "order_id": "ORD-1001",
         },
-        expected_status="completed",
-        description="Sequential specialists: collect order -> assess policy -> compose decision.",
+        expected_status="blocked",
+        expected_reason_contains="approval denied",
+        description="Sequential refund assessment is blocked at the write step because no approval was supplied.",
     ),
     CaseSpec(
         case_id="SS-02",
@@ -123,8 +124,9 @@ CASES: tuple[CaseSpec, ...] = (
             "workflow": "refund_assessment",
             "order_id": "ORD-1003",
         },
-        expected_status="completed",
-        description="Sequential workflow completes with an ineligible-but-handled decision.",
+        expected_status="blocked",
+        expected_reason_contains="approval denied",
+        description="Sequential workflow is blocked at the write step because no approval was supplied.",
     ),
     CaseSpec(
         case_id="SS-03",

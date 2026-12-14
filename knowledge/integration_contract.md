@@ -1,13 +1,13 @@
 # Integration Contract: M3 (Knowledge) and M4 (Domain)
 
-Status: draft for review by Member 4. Written by Member 3.
+Status: implemented Workflow A contract; deferred cross-owner decisions are listed at the end.
 Based on Member 4's code on origin/main (commit 06fac56) and Member 3's branch m3-knowledge.
 
 ## 1. Purpose and labels
 This contract says how policy evidence (M3) and business records (M4) connect without being mixed. Every statement carries a label:
 - [Confirmed]: true in the code or files as they exist today.
 - [Proposed]: a suggestion from M3, not yet agreed.
-- [Open]: a question that needs an answer before it can become part of the contract.
+- [Deferred — owner confirmation required]: a question that needs an answer before it can become part of the contract.
 
 ## 2. Separation rule
 - [Confirmed] Policy text and its metadata live in `knowledge/` (M3). Business records live in `domain/` (M4's SQLite database).
@@ -25,7 +25,7 @@ This contract says how policy evidence (M3) and business records (M4) connect wi
 - [Confirmed] `operations` and `refunds` each have a `policy_version` column. `operations` also has `evidence_ids` (text).
 - [Confirmed] Today `commit_refund` (`domain/tools/refund.py`) fills `operations.evidence_ids` with the order item IDs of the refund. The `refund_items` table already stores the same information.
 - [Proposed] `evidence_ids` holds a JSON list of evidence IDs, for example `["refund-policy:2.0:3"]`. The caller passes this list to `prepare_refund` and `commit_refund` as an optional argument.
-- [Open] M4 agrees to the change, and M1 agrees that the orchestrator passes the list.
+- [Deferred — owner confirmation required] M4 agrees to the change, and M1 agrees that the orchestrator passes the list.
 
 ## 5. Shared vocabulary
 | Topic | Value | Label |
@@ -33,9 +33,9 @@ This contract says how policy evidence (M3) and business records (M4) connect wi
 | Return window length | 14 days (rule `return_window_days`) | [Confirmed] in M4's seed and in refund policy 2.0, section 3 |
 | Return window start | `delivered_at` (rule `return_window_start`). Day 14 is accepted, day 15 is rejected | [Confirmed] in both |
 | Rules start date | 2026-01-01 | [Confirmed] in both |
-| Order statuses | pending, shipped, delivered, partially_refunded, refunded, cancelled | [Proposed]. M4's seed uses `processing` for one order. [Open] |
-| Policy version labels | M3: current refund policy is "2.0", the expired one is "1.0". M4's rules use "v1" | [Open]. Proposed: M4 uses the document version, "2.0" |
-| Tenant | M3 documents use `default`. M4's seed uses `T1` and `T2`. `business_rules` has no tenant column | [Proposed] `default` means shared by all tenants. [Open] |
+| Order statuses | pending, shipped, delivered, partially_refunded, refunded, cancelled | [Proposed]. M4's seed uses `processing` for one order. [Deferred — owner confirmation required] |
+| Policy version labels | M3: current refund policy is "2.0", the expired one is "1.0". M4's rules use "v1" | [Deferred — owner confirmation required]. Proposed: M4 uses the document version, "2.0" |
+| Tenant | M3 documents use `default`. M4's seed uses `T1` and `T2`. `business_rules` has no tenant column | [Proposed] `default` means shared by all tenants. [Deferred — owner confirmation required] |
 | Dates | ISO format, YYYY-MM-DD | [Confirmed] in M4's tools |
 | Money | Decimal strings such as "250.00" | [Confirmed] in M4's models |
 | Today's date | M4 uses `SANDBOX_TODAY` (2026-11-30) as the default for its checks | [Confirmed]. [Proposed] the same date is passed to `retrieve` as `as_of` |
@@ -49,7 +49,7 @@ This contract says how policy evidence (M3) and business records (M4) connect wi
 ## 7. Retrieval interface (M3)
 - [Confirmed] `retrieve(query, as_of, tenant_id="default", k=5, mode="lexical") -> list[Evidence]` in `knowledge/retrieve.py`. `mode` is `lexical`, `dense` or `hybrid`.
 - [Proposed] Only evidence active on `as_of` is returned (the end date is inclusive), and only for the given tenant or `default`.
-- [Proposed] Supersession rule: when two versions of the same `doc_id` are both active, the one with the later `effective_from` wins. [Open] to be confirmed with Member 1.
+- [Proposed] Supersession rule: when two versions of the same `doc_id` are both active, the one with the later `effective_from` wins. [Deferred — owner confirmation required] to be confirmed with Member 1.
 - [Confirmed] If no eligible section covers enough of the query words, the list is empty (see gold queries q19, q49 and q50). q20 still returns results; see `knowledge/DECISIONS.md`, section 10.
 - [Proposed] The caller passes the same date to `retrieve` (`as_of`) and to M4's `check_return_policy` (`today`).
 
@@ -89,7 +89,7 @@ Messages such as "Order not found." have no policy section.
 | ORD-1004 | status processing, not delivered | status_not_eligible | `refund-policy:2.0:2` |
 | ORD-1007 | only a non-returnable product | no_returnable_items | `refund-policy:2.0:2` |
 
-## 11. Open items
+## 11. Deferred owner decisions (outside Workflow A acceptance)
 | # | Item | With whom |
 |---|---|---|
 | 1 | Policy version label ("v1" or "2.0") | M4 |

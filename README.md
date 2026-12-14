@@ -2,6 +2,58 @@
 
 A Multi-Agent AI System for Intelligent Business Operations, Decision-Making, and Controlled Execution.
 
+## Quick start
+
+Python 3.11+ is recommended.
+
+### Windows (PowerShell)
+
+```powershell
+py -3.11 -m venv .venv
+.venv\\Scripts\\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+Copy-Item .env.example .env
+python -m pytest -q
+python -m orchestration.cli.main --all
+python -m evaluation.run
+```
+
+### macOS / Linux
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+cp .env.example .env
+python -m pytest -q
+python -m orchestration.cli.main --all
+python -m evaluation.run
+```
+
+The offline CLI and tests do not require API keys. Live model checks require a
+configured provider key in `.env`. Never commit `.env`.
+
+If the CLI fails to import `langgraph`, activate the project virtual environment
+and rerun `pip install -r requirements.txt`.
+
+## Week 8 integration status
+
+Workflow A is wired end-to-end for the deterministic offline refund scenario:
+request identity -> planning and M2 routing decision -> M4 order/policy/refund
+specialists -> exact-action approval gate -> idempotent refund commit -> domain
+postcondition verification -> M3 fact-ledger ingestion -> JSONL trace. A separate
+read-only database-state oracle is run immediately after a successful commit
+and its result is included in the `commit_refund` output.
+
+The built-in acceptance cases `SS-07` and `SS-06` demonstrate approved and
+rejected approval paths. Run `python -m evaluation.run` to execute both cases
+and check the independent oracle. The `approved=True` shortcut is only a
+short-lived fixture for the offline `SS-07` demonstration; it is not a
+production approval identity provider. Live model execution remains opt-in and
+requires provider credentials. See [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
+
 ## knowledge/
 
 Policy evidence, retrieval, and the fact ledger.
@@ -15,8 +67,8 @@ Policy evidence, retrieval, and the fact ledger.
 | `ledger.py`                             | `FactLedger`: versions facts, invalidates dependents, expires facts, protects records from generated text |
 | `packets.py`                            | `build_packet()`: role-specific context for support, sales, operations, finance                           |
 | `adapters.py`                           | Converts M1's `Fact` (in `StepResult`) to `FactRecord` and back; `ingest_step_result()`                   |
-| `reason_codes.py`                       | Maps M4's rejection messages to the policy section that explains them                                     |
-| `integration_contract.md`               | Agreement with M4 (open items listed at the end)                                                          |
+| `reason_codes.py`                       | Maps stable M4 reason codes to policy sections                                     |
+| `integration_contract.md`               | M3/M4 interface contract and deferred cross-owner decisions                                                |
 
 ### Typical use
 

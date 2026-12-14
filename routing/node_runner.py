@@ -9,6 +9,7 @@ from routing.query_only_routing import make_query_only_route_decision
 from routing.route_decision import RouteDecision
 from routing.routing_rules import make_route_decision
 from routing.route_executor import execute_route
+from orchestration.integrations.context_packets import build_node_context_packet
 
 
 QUERY_ONLY_MODE = "query_only"
@@ -90,8 +91,13 @@ async def model_node_runner(
         if dep in state.results
     }
 
+    packet = build_node_context_packet(node, state)
+    packet_json = packet.model_dump_json()
+
     prompt = f"""
 Task role: {node.role}
+Role-scoped M3 context packet (tenant-filtered facts, evidence, and constraints):
+{packet_json}
 
 Task instruction:
 {node.instruction}

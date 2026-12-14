@@ -19,6 +19,7 @@ def session(monkeypatch):
             evidence_id=f"refund-policy:2.0:{section_id}",
             doc_id="refund-policy",
             section_id=str(section_id),
+            version=refund_tools.POLICY_VERSION,
         )
         for section_id in range(2, 9)
     ]
@@ -82,7 +83,7 @@ def test_calculate_full_refund(session):
     )
 
     assert result["success"] is True
-    assert result["amount"] == "1450.00"
+    assert result["refund_amount"] == "1450.00"
 
 
 def test_calculate_partial_refund(session):
@@ -98,7 +99,7 @@ def test_calculate_partial_refund(session):
     )
 
     assert result["success"] is True
-    assert result["amount"] == "250.00"
+    assert result["refund_amount"] == "250.00"
 
 
 def test_reject_invalid_quantity(session):
@@ -122,7 +123,7 @@ def test_prepare_refund(session):
         "ORD-1001"
     )
 
-    assert result["success"] is True
+    assert result["prepared"] is True
 
 
 def test_reject_refund_without_approval(session):
@@ -183,3 +184,19 @@ def test_refund_idempotency(session):
     assert second_result["success"] is True
     assert first_result["operation_id"] == second_result["operation_id"]
     assert first_result["refund_id"] == second_result["refund_id"]
+
+
+def test_prepared_refund_binds_tenant_and_rejects_tenant_change(session):
+    prepared = refund_tools.prepare_refund(session, "ORD-1001")
+    assert prepared["prepared"] is True
+    assert prepared["tenant_id"] == "T1"
+
+    tampered = {**prepared, "tenant_id": "T2"}
+    result = refund_tools.commit_refund(
+        session,
+        prepared_refund=tampered,
+        approved=True,
+        idempotency_key="tenant-mismatch-test",
+    )
+    assert result["success"] is False
+    assert result["reason_code"] == "tenant_mismatch"

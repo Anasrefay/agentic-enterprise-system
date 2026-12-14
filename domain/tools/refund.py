@@ -404,6 +404,7 @@ def calculate_refund(
     return {
         "success": True,
         "order_id": order_id,
+        "tenant_id": order.tenant_id,
         "refund_amount": str(total.quantize(Decimal("0.01"))),
         "currency": order.currency,
         "policy_version": policy["policy_version"],
@@ -437,6 +438,7 @@ def prepare_refund(
         "prepared": True,
         "approval_required": True,
         "order_id": calculation["order_id"],
+        "tenant_id": calculation["tenant_id"],
         "refund_amount": calculation["refund_amount"],
         "currency": calculation["currency"],
         "policy_version": calculation["policy_version"],
@@ -481,6 +483,7 @@ def commit_refund(
     ]
 
     action_data = {
+        "tenant_id": prepared_refund.get("tenant_id", ""),
         "order_id": order_id,
         "items": sorted(
             requested_items,
@@ -521,6 +524,10 @@ def commit_refund(
 
     if order is None:
         return _failure("order_not_found", "Order not found.")
+
+    prepared_tenant = prepared_refund.get("tenant_id")
+    if prepared_tenant and order.tenant_id != prepared_tenant:
+        return _failure("tenant_mismatch", "Prepared refund belongs to another tenant.")
 
     if order.version != prepared_refund["order_version"]:
         return _failure(

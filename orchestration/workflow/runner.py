@@ -18,10 +18,13 @@ from orchestration.contracts.task_state import TaskState
 from domain.db import SANDBOX_TODAY, make_engine
 from domain.seed import reset_and_seed
 from orchestration.integrations.domain_tools import DomainToolsAdapter
+from orchestration.integrations.routing_policy import RoutingPolicyAdapter
 
 from knowledge.retrieve import Retriever
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
+from policy.verify import verify_refund_postconditions
+from evaluation.oracle import score_refund_state
 
 KNOWLEDGE_CORPUS = Path(__file__).resolve().parents[2] / "knowledge" / "corpus"
 domain_tools = DomainToolsAdapter()
@@ -91,20 +94,30 @@ class CaseNodeRunner:
             engine.dispose()
 
 
-def _handle_single_agent(node: PlanNode, engine: Engine) -> StepResult:
+def _handle_single_agent(node: PlanNode, engine: Engine, tenant_id: str = "default") -> StepResult:
     task = node.params.get("task")
     if task == "policy_summary":
         topic = node.params.get("topic")
         if not isinstance(topic, str) or not topic.strip():
             return _blocked(node.node_id, "missing required input: topic")
+        # Preserve the case contract: unsupported policy topics are reported
+        # as a missing local policy document before retrieval is attempted.
+        supported_topics = {"refund", "shipping", "cancellation", "faq", "glossary"}
+        if topic.strip().lower() not in supported_topics:
+            return _blocked(node.node_id, f"policy document not found for topic '{topic.strip()}'")
         try:
-            filename, text = _load_policy_text(topic.strip())
-        except FileNotFoundError as exc:
+            from knowledge.retrieve import retrieve
+            packets = retrieve(f"{topic.strip()} policy", as_of=SANDBOX_TODAY, tenant_id=tenant_id, k=5, mode="lexical")
+            if not packets:
+                return _blocked(node.node_id, f"no knowledge evidence found for topic: {topic.strip()}")
+            filename = ",".join(dict.fromkeys(packet.source for packet in packets))
+            text = "\n".join(packet.text for packet in packets)
+        except (FileNotFoundError, AttributeError) as exc:
             return _blocked(node.node_id, str(exc))
         summary = _summarize_policy(text)
         return _ok(
             node.node_id,
-            {"topic": topic, "summary": summary, "source_file": filename},
+            {"topic": topic, "summary": summary, "source_file": filename, "evidence_ids": [p.evidence_id for p in packets]},
             facts=(Fact(claim=f"policy summary for {topic}", source=filename, confidence=1.0),),
         )
 
@@ -117,6 +130,8 @@ def _handle_single_agent(node: PlanNode, engine: Engine) -> StepResult:
             order = domain_tools.get_order(session, order_id.strip())
         if order is None:
             return _failed(node.node_id, f"order not found: {order_id}")
+        if order.get("tenant_id") != tenant_id:
+            return _blocked(node.node_id, "tenant mismatch: order is outside the request tenant")
         return _ok(
             node.node_id,
             {"order_id": order["order_id"], "status": order["status"], "order": order},
@@ -144,11 +159,23 @@ def _handle_sequential(node: PlanNode, state: TaskState, engine: Engine) -> Step
         return _blocked(node.node_id, "missing required input: order_id")
     order_id = order_id.strip()
 
+    if step != "collect_order":
+        collected = state.results.get("collect_order")
+        if collected is None or not isinstance(collected.output.get("order"), dict):
+            return _blocked(node.node_id, "missing authoritative order tenant context")
+        order_tenant = collected.output["order"].get("tenant_id")
+        requested_tenant = state.request.tenant_id
+        if not order_tenant or requested_tenant != order_tenant:
+            return _blocked(node.node_id, "tenant mismatch: order is outside the request tenant")
+
     if step == "collect_order":
         with Session(engine) as session:
             order = domain_tools.get_order(session, order_id)
         if order is None:
             return _failed(node.node_id, f"order not found: {order_id}")
+        requested_tenant = state.request.tenant_id
+        if requested_tenant != order.get("tenant_id"):
+            return _blocked(node.node_id, "tenant mismatch: order is outside the request tenant")
         return _ok(
             node.node_id,
             {"order": order},
@@ -301,14 +328,25 @@ def _handle_sequential(node: PlanNode, state: TaskState, engine: Engine) -> Step
             f"{prepared['policy_version']}"
         )
 
-        with Session(engine) as session:
-            with session.begin():
-                result = domain_tools.commit_refund(
-                    session,
-                    prepared_refund=prepared,
-                    approved=True,
-                    idempotency_key=idempotency_key,
-                )
+        verification = None
+        try:
+            with Session(engine) as session:
+                with session.begin():
+                    result = domain_tools.commit_refund(
+                        session,
+                        prepared_refund=prepared,
+                        approved=True,
+                        idempotency_key=idempotency_key,
+                    )
+                    if result.get("success"):
+                        verification = verify_refund_postconditions(session, prepared, result)
+                        if not verification.passed:
+                            raise RuntimeError(
+                                "refund postcondition verification failed: "
+                                + ", ".join(verification.violations)
+                            )
+        except RuntimeError as exc:
+            return _failed(node.node_id, str(exc))
 
         if not result.get("success"):
             return _failed(
@@ -316,6 +354,13 @@ def _handle_sequential(node: PlanNode, state: TaskState, engine: Engine) -> Step
                 str(result.get("reason", "refund commit failed")),
             )
 
+        if verification is None or not verification.passed:
+            return _failed(node.node_id, "refund postcondition verification did not pass")
+        result["verification"] = {
+            "passed": verification.passed,
+            "passed_predicates": list(verification.passed_predicates),
+            "violations": list(verification.violations),
+        }
         return _ok(
             node.node_id,
             result,
@@ -348,6 +393,8 @@ def _handle_parallel(node: PlanNode, state: TaskState, engine: Engine) -> StepRe
             order = domain_tools.get_order(session, order_id.strip())
         if order is None:
             return _failed(node.node_id, f"order not found: {order_id}")
+        if order.get("tenant_id") != state.request.tenant_id:
+            return _blocked(node.node_id, "tenant mismatch: order is outside the request tenant")
         return _ok(
             node.node_id,
             {"order": order},
@@ -391,6 +438,7 @@ def _handle_parallel(node: PlanNode, state: TaskState, engine: Engine) -> StepRe
             packets = retriever.retrieve(
                 query=query,
                 as_of=SANDBOX_TODAY,
+                tenant_id=state.request.tenant_id,
                 k=5,
                 mode="lexical",
             )
@@ -488,6 +536,12 @@ class CaseNodeRunner:
 
     async def __call__(
         self,node: PlanNode,state: TaskState,) -> StepResult:
+        if node.params.get("execution_mode") == "model":
+            try:
+                return await RoutingPolicyAdapter().run_model_node(node, state)
+            except Exception as exc:
+                return _failed(node.node_id, f"model_node_error:{type(exc).__name__}:{exc}")
+
         if node.params.get("simulate_timeout") is True:
             await asyncio.sleep(0.2)
 
@@ -496,10 +550,28 @@ class CaseNodeRunner:
             pattern = node.params.get("pattern")
 
             if pattern == "single_agent":
-                return _handle_single_agent(node, engine)
+                return _handle_single_agent(node, engine, state.request.tenant_id)
 
             if pattern == "sequential_specialist":
-                return _handle_sequential(node, state, engine)
+                result = _handle_sequential(node, state, engine)
+                # Run an independent database-state oracle immediately after a
+                # successful refund commit, while this task's isolated database
+                # is still alive. The oracle reads persisted rows, not the tool
+                # response alone.
+                if node.params.get("step") == "commit_refund" and result.output.get("success"):
+                    preparation = state.results.get("prepare_refund")
+                    if preparation is not None:
+                        with Session(engine) as session:
+                            oracle = score_refund_state(
+                                session,
+                                preparation.output,
+                                result.output,
+                                run_id=state.request.request_id,
+                            )
+                        result = result.model_copy(update={
+                            "output": {**result.output, "independent_oracle": oracle}
+                        })
+                return result
 
             if pattern == "parallel_read":
                 return _handle_parallel(node, state, engine)

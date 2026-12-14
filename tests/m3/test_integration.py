@@ -17,7 +17,7 @@ from knowledge.dense import HashingEmbedder
 from knowledge.fact import FactRecord, FactSource
 from knowledge.ledger import FactLedger, fact_from_evidence
 from knowledge.packets import Role, build_packet
-from knowledge.reason_codes import MESSAGE_TO_CODE, NO_POLICY_MESSAGES, evidence_id_for_message
+from knowledge.reason_codes import NO_POLICY, REASON_SECTIONS, evidence_id_for
 from knowledge.retrieve import Retriever
 
 ELIGIBLE = "Order is eligible for a refund."
@@ -39,20 +39,28 @@ REJECTED = [s for s in SCENARIOS if not s[1]]
 ACCEPTED = [s for s in SCENARIOS if s[1]]
 
 REFUND_TOOLS = Path(__file__).resolve().parents[2] / "domain" / "tools" / "refund.py"
-PLANNED_TABLES = {"invoices", "ledger_entries"}
+PLANNED_TABLES = set()
 
 
-def domain_messages():
+def emitted_reason_codes():
     tree = ast.parse(REFUND_TOOLS.read_text(encoding="utf-8"))
-    return {
-        node.value
+    codes = {
+        value.value
         for node in ast.walk(tree)
-        if isinstance(node, ast.Constant)
-        and isinstance(node.value, str)
-        and node.value[:1].isupper()
-        and node.value.endswith(".")
-        and " " in node.value
+        if isinstance(node, ast.Dict)
+        for key, value in zip(node.keys, node.values)
+        if isinstance(key, ast.Constant) and key.value == "reason_code"
+        and isinstance(value, ast.Constant) and isinstance(value.value, str)
     }
+    codes.update(
+        node.args[0].value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name) and node.func.id == "_failure"
+        and node.args and isinstance(node.args[0], ast.Constant)
+        and isinstance(node.args[0].value, str)
+    )
+    return codes
 
 
 @pytest.fixture(scope="module")
@@ -87,12 +95,22 @@ def section_3(retriever):
 def test_check_return_policy_matches_expectation(session, order_id, eligible, reason, sections):
     result = check_return_policy(session, order_id)
     assert result["eligible"] is eligible
-    assert result["reason"] == reason
+    expected_codes = {
+        "ORD-1001": None, "ORD-1005": None, "ORD-1006": "outside_return_window",
+        "ORD-1002": "outside_return_window", "ORD-1003": "status_not_eligible",
+        "ORD-1004": "status_not_eligible", "ORD-1007": "no_returnable_items",
+    }
+    assert result["reason_code"] == expected_codes[order_id]
 
 
 @pytest.mark.parametrize("order_id, eligible, reason, sections", REJECTED, ids=[s[0] for s in REJECTED])
 def test_rejection_reason_maps_to_matching_policy_section(retriever, order_id, eligible, reason, sections):
-    evidence_id = evidence_id_for_message(reason)
+    code = {
+        "ORD-1006": "outside_return_window", "ORD-1002": "outside_return_window",
+        "ORD-1003": "status_not_eligible", "ORD-1004": "status_not_eligible",
+        "ORD-1007": "no_returnable_items",
+    }[order_id]
+    evidence_id = evidence_id_for(code)
     assert evidence_id in sections
     assert evidence_id in retriever.eligible_ids(SANDBOX_TODAY, "default")
 
@@ -142,31 +160,28 @@ def test_record_tables_match_domain_models():
     assert RECORD_TABLES - tables == PLANNED_TABLES
 
 
-def test_every_domain_message_is_mapped_or_marked_as_having_no_policy():
-    unknown = domain_messages() - set(MESSAGE_TO_CODE) - NO_POLICY_MESSAGES
-    assert unknown == set()
+def test_every_domain_reason_code_is_mapped_or_explicitly_has_no_policy():
+    assert emitted_reason_codes() <= set(REASON_SECTIONS) | set(NO_POLICY)
 
 
-def test_no_mapping_refers_to_a_message_the_domain_no_longer_has():
-    stale = (set(MESSAGE_TO_CODE) | NO_POLICY_MESSAGES) - domain_messages()
-    assert stale == set()
-
-
-def test_mapped_and_unmapped_messages_do_not_overlap():
-    assert not set(MESSAGE_TO_CODE) & NO_POLICY_MESSAGES
-
-
-def test_every_mapped_message_points_to_an_eligible_section(retriever):
+def test_reason_code_policy_sections_are_valid(retriever):
     eligible = retriever.eligible_ids(SANDBOX_TODAY, "default")
-    for message in MESSAGE_TO_CODE:
-        assert evidence_id_for_message(message) in eligible, message
+    for code in REASON_SECTIONS:
+        evidence_id = evidence_id_for(code)
+        if evidence_id.startswith("refund-policy:"):
+            assert evidence_id in eligible, code
+
+
+def test_record_sources_are_classified_as_records():
+    from knowledge.adapters import classify_source
+    assert classify_source("quotes:Q-1") is FactSource.RECORD
 
 
 def test_rejected_order_flows_from_domain_to_packet(session, retriever):
     result = check_return_policy(session, "ORD-1006")
     assert result["eligible"] is False
 
-    evidence_id = evidence_id_for_message(result["reason"])
+    evidence_id = evidence_id_for(result["reason_code"])
     section = next(e for e in retriever.items if e.evidence_id == evidence_id)
 
     ledger = FactLedger(evidence_exists=lambda ref: any(e.evidence_id == ref for e in retriever.items))

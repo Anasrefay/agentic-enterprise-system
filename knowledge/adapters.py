@@ -8,6 +8,8 @@ from knowledge.ledger import FactLedger, LedgerEntry
 RECORD_TABLES = frozenset({
     "customers", "products", "orders", "order_items", "business_rules",
     "operations", "refunds", "refund_items", "invoices", "ledger_entries",
+    "inventory", "reservations", "reservation_items", "quotes", "quote_items",
+    "replenishment_proposals",
 })
 VERSION = re.compile(r"^\d+(\.\d+)*$")
 

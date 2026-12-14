@@ -3,6 +3,7 @@ import json
 from orchestration.contracts.plan import Plan
 from orchestration.scheduler.dag import DAG
 from orchestration.workflow import CASES, WorkflowOrchestrator, get_case, list_cases
+from orchestration.workflow.cases import CaseSpec
 from orchestration.workflow.graph import route_pattern
 from orchestration.workflow.planner import StructuredPlanner
 
@@ -126,3 +127,31 @@ def test_refund_workflow_requires_approval_before_commit():
     assert committed["order_version"] == 2
     assert committed["refund_id"]
     assert committed["operation_id"]
+    assert committed["verification"]["passed"] is True
+    assert "refund_amount_matches_prepared" in committed["verification"]["passed_predicates"]
+    assert committed["independent_oracle"]["success"] is True
+    assert committed["independent_oracle"]["violations"] == []
+
+
+def test_refund_workflow_rejects_cross_tenant_order_access():
+    orchestrator = WorkflowOrchestrator()
+    result = orchestrator.run_case(
+        CaseSpec(
+            case_id="SS-TENANT-MISMATCH",
+            pattern="sequential_specialist",
+            goal="Attempt refund assessment under the wrong tenant.",
+            context={
+                "pattern": "sequential_specialist",
+                "workflow": "refund_assessment",
+                "order_id": "ORD-1005",
+                "tenant_id": "T2",
+                "approved": True,
+            },
+            expected_status="blocked",
+            expected_reason_contains="tenant mismatch",
+            description="Cross-tenant order access must be blocked.",
+        )
+    )
+    assert result.status == "blocked"
+    assert "tenant mismatch" in result.node_reasons["collect_order"]
+    assert "commit_refund" not in result.outputs

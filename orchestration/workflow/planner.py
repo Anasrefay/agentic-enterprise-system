@@ -243,7 +243,7 @@ class StructuredPlanner:
                 "order_id": order_id,
             },
             side_effect_class="write",
-            requires_approval=require_approval,
+            requires_approval=True,
             resource_key=f"order:{order_id}",
         )
 

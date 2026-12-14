@@ -237,8 +237,8 @@ The following table preserves the expected and observed outcomes in the workflow
 | SA-04 | `single_agent` | `failed` | `failed` | Unsupported single-agent task: `unknown_task`; planning stops before a plan is executed. |
 | SA-05 | `single_agent` | `blocked` | `blocked` | Runtime node is blocked because the requested policy document does not exist. |
 | SA-06 | `single_agent` | `failed` | `failed` | Runtime node fails because order `ORD-9999` is not found. |
-| SS-01 | `sequential_specialist` | `completed` | `completed` | All three sequential nodes complete. |
-| SS-02 | `sequential_specialist` | `completed` | `completed` | Workflow completes for an order that is not eligible for a refund; a decision is still composed. |
+| SS-01 | `sequential_specialist` | `blocked` | `blocked` | Refund write is blocked because this case supplies no approval. |
+| SS-02 | `sequential_specialist` | `blocked` | `blocked` | Refund write is blocked because this case supplies no approval. |
 | SS-03 | `sequential_specialist` | `blocked` | `blocked` | Missing required input: `order_id`; planning stops before a plan is executed. |
 | SS-04 | `sequential_specialist` | `failed` | `failed` | `collect_order` fails because order `ORD-4040` is not found; downstream work cannot complete. |
 | SS-05 | `sequential_specialist` | `failed` | `failed` | Unsupported workflow: `unknown_workflow`; planning stops before a plan is executed. |
@@ -324,7 +324,7 @@ flowchart TD
 
 ### 8.2 Sequential-specialist cases
 
-#### SS-01 — Refund assessment (`completed`)
+#### SS-01 — Refund assessment (`blocked` — approval required)
 
 ```mermaid
 flowchart TD
@@ -337,9 +337,9 @@ flowchart TD
     style compose_decision fill:#c8f7c5,stroke:#333,stroke-width:1px
 ```
 
-#### SS-02 — Ineligible order handled (`completed`)
+#### SS-02 — Ineligible order handled (`blocked` — approval required)
 
-The policy assessment can conclude that the order is ineligible while the workflow itself still completes and composes a decision.
+The policy assessment can conclude that the order is ineligible, but the workflow's refund write step remains blocked because this case does not supply an approval.
 
 ```mermaid
 flowchart TD

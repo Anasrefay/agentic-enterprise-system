@@ -25,6 +25,11 @@ from orchestration.workflow.cases import CaseSpec, get_case
 from orchestration.workflow.planner import StructuredPlanner
 from orchestration.workflow.runner import case_node_runner
 from orchestration.integrations.routing_policy import RoutingPolicyAdapter
+from datetime import datetime, timedelta, timezone
+from policy.approval import action_hash, validate_approval
+from knowledge.ledger import FactLedger
+from knowledge.adapters import ingest_step_result
+from evaluation.trace import export_trace
 
 
 class WorkflowGraphState(TypedDict, total=False):
@@ -38,6 +43,8 @@ class WorkflowGraphState(TypedDict, total=False):
     reason: str
     result: dict[str, Any]
     error: str
+    ledger_ids: dict[str, list[str]]
+    trace_info: dict[str, Any]
 
 
 @dataclass(frozen=True)
@@ -175,7 +182,11 @@ class WorkflowOrchestrator:
     def _execute_node(self, state: WorkflowGraphState) -> WorkflowGraphState:
         context = dict(state.get("context", {}))
         goal = state.get("goal", "")
-        request = Request(goal=goal, context=context)
+        request = Request(
+            goal=goal, context=context,
+            tenant_id=str(context.get("tenant_id", "default")),
+            actor_id=str(context.get("actor_id", "cli-user")),
+        )
         task_state = TaskState.new(request)
         plan = state["plan"]
         try:
@@ -205,12 +216,37 @@ class WorkflowOrchestrator:
                 "reason": f"invalid plan or routing decision: {reason}",
             }
 
-        async def approval_gate(node, _state):
-            # Deterministic local approval policy: explicit context decides.
-            # Default is deny to avoid silent auto-approval of gated actions.
-            if "approved" in context:
-                return bool(context.get("approved"))
-            return False
+        async def approval_gate(node, current_state):
+            # Validate approval against the exact prepared action. The boolean
+            # `approved=True` path is retained only as an explicit offline-case
+            # fixture for SS-07; it is converted into a short-lived exact-action
+            # approval and is not a production identity/approval mechanism.
+            prepared_result = current_state.results.get("prepare_refund")
+            if prepared_result is None or not prepared_result.output.get("prepared"):
+                return False
+            prepared = prepared_result.output
+            collected = current_state.results.get("collect_order")
+            order = collected.output.get("order", {}) if collected else {}
+            tenant_id = current_state.request.tenant_id
+            if order.get("tenant_id") != tenant_id:
+                return False
+            if not isinstance(tenant_id, str) or not tenant_id:
+                return False
+
+            approvals = context.get("approvals", {})
+            approval = approvals.get(node.node_id) if isinstance(approvals, dict) else None
+            if approval is None and context.get("approved") is True:
+                approval = {
+                    "approver_id": "offline-case-fixture",
+                    "tenant_id": tenant_id,
+                    "action_hash": action_hash(prepared),
+                    "policy_version": prepared["policy_version"],
+                    "order_version": prepared["order_version"],
+                    "expires_at": datetime.now(timezone.utc) + timedelta(minutes=5),
+                }
+            if approval is None:
+                return False
+            return validate_approval(approval, prepared, tenant_id=tenant_id)
 
         # Per-case timeout can be set via context; default keeps cases fast/offline.
         timeout_s = context.get("node_timeout_s")
@@ -233,7 +269,39 @@ class WorkflowOrchestrator:
                 "reason": f"executor_error:{type(exc).__name__}:{exc}",
             }
 
-        return {"task_state": final_state}
+        # Ingest completed real StepResults into a tenant-scoped M3 ledger.
+        ledger = FactLedger()
+        ledger_ids = {}
+        pending = dict(final_state.results)
+        processed = set()
+        while pending:
+            ready = []
+            for node_id in pending:
+                node = final_state.nodes.get(node_id)
+                dependencies = tuple(node.depends_on) if node else ()
+                if all(dep_id in processed or dep_id not in pending for dep_id in dependencies):
+                    ready.append(node_id)
+            if not ready:
+                raise RuntimeError("cannot ingest workflow facts: unresolved dependency cycle")
+            for node_id in ready:
+                step_result = pending.pop(node_id)
+                node = final_state.nodes.get(node_id)
+                dependency_nodes = tuple(node.depends_on) if node else ()
+                dependency_fact_ids = tuple(
+                    fact_id
+                    for dep_id in dependency_nodes
+                    for fact_id in ledger_ids.get(dep_id, ())
+                )
+                entries = ingest_step_result(
+                    ledger, step_result, tenant_id=request.tenant_id,
+                    depends_on=dependency_fact_ids,
+                )
+                ledger_ids[node_id] = [entry.fact.fact_id for entry in entries]
+                processed.add(node_id)
+        trace_info = export_trace(final_state, state.get("case_id", "unknown"), context.get("trace_dir"))
+        final_state.request = final_state.request.model_copy(update={"tenant_id": request.tenant_id, "actor_id": request.actor_id})
+        final_state._week8_ledger_ids = ledger_ids if hasattr(final_state, "__dict__") else {}
+        return {"task_state": final_state, "ledger_ids": ledger_ids, "trace_info": trace_info}
 
     def _finalize_node(self, state: WorkflowGraphState) -> WorkflowGraphState:
         task_state = state.get("task_state")
@@ -262,6 +330,14 @@ class WorkflowOrchestrator:
                 reason = f"task ended with status '{status}' without explicit reason"
 
         outputs = {nid: res.output for nid, res in task_state.results.items()}
+        # Keep the persisted trace rich, but expose only stable metadata in the
+        # workflow result. Run IDs and file paths are unique per execution and
+        # would make otherwise deterministic case outputs differ.
+        trace_info = state.get("trace_info", {})
+        outputs["_week8_integration"] = {
+            "ledger_fact_ids": state.get("ledger_ids", {}),
+            "trace": {"trace_events": trace_info.get("trace_events", 0)},
+        }
         result = {
             "case_id": state.get("case_id", "unknown"),
             "pattern": state.get("pattern", "unknown"),
@@ -275,10 +351,15 @@ class WorkflowOrchestrator:
         return {"status": status, "reason": reason, "result": result}
 
     def run_case(self, case: CaseSpec) -> WorkflowRunResult:
+        case_context = dict(case.context)
+        # Built-in CLI cases are seeded against tenant T1. Real requests must
+        # provide their own tenant_id through the Request contract.
+        case_context.setdefault("tenant_id", "T1")
+        case_context.setdefault("actor_id", "cli-user")
         initial: WorkflowGraphState = {
             "case_id": case.case_id,
             "goal": case.goal,
-            "context": dict(case.context),
+            "context": case_context,
         }
         final = self._graph.invoke(initial)
         payload = final.get("result") or {}
