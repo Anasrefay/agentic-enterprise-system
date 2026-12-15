@@ -1,4 +1,4 @@
-# Multi-Agent Business System
+# Multi-Agent Business System    
 
 One connected system: a staff request goes in, six modules work on it in one
 execution flow, and the business result comes out verified and recorded.
