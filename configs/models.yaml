@@ -1,15 +1,44 @@
+# M2 model profiles. The router reads ONLY this file to know the models.
+#
+# capabilities     what the model can do (a step's needs must be a subset)
+# max_difficulty   hardest step the model is trusted with (easy < medium < hard)
+# quality          expected output quality 0..1 (update after measuring with M6)
+# relative_cost    used to prefer cheaper models (1 = cheapest)
+# price_in/out     USD per 1M tokens, used when the provider does not report cost
+#                  (the current :free OpenRouter models cost 0)
+# offline_skill    ONLY for offline mode (no API key): hardest difficulty the simulated
+#                  model answers correctly. Lets us test verification + cascade offline.
+
+understanding_model: small      # fixed model for query understanding (not routed -> no circular routing)
+understanding_fallback: medium  # used once if the first answer is not valid
+
 models:
-  low:
+  small:
     model: openrouter/liquid/lfm-3-1.7b:free
-    provider: openrouter
-    tier: low
+    capabilities: [text, json]
+    max_difficulty: medium
+    quality: 0.70
+    relative_cost: 1
+    price_in: 0.0
+    price_out: 0.0
+    offline_skill: easy
 
   medium:
     model: openrouter/nvidia/nemotron-3.5-lightning:free
-    provider: openrouter
-    tier: medium
+    capabilities: [text, json, reasoning]
+    max_difficulty: hard
+    quality: 0.85
+    relative_cost: 3
+    price_in: 0.0
+    price_out: 0.0
+    offline_skill: medium
 
-  high:
+  large:
     model: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
-    provider: openrouter
-    tier: high
+    capabilities: [text, json, reasoning, long_context]
+    max_difficulty: hard
+    quality: 0.95
+    relative_cost: 10
+    price_in: 0.0
+    price_out: 0.0
+    offline_skill: hard

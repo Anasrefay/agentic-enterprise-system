@@ -1,19 +1,13 @@
-# Core project dependencies
-pydantic>=2.10.6,<3
+# Core stack (do not replace)
+pydantic>=2.10,<3        # shared contracts
+langgraph>=1.0           # M1 orchestration graph, interrupts, checkpoints
+sqlalchemy>=2.0          # M4 business sandbox (SQLite)
+litellm                  # M2 model access (live and offline mock)
+python-dotenv            # loads .env with API keys
+PyYAML                   # configs + policy front matter
+
+# Tests
 pytest>=8,<9
 
-# LLM integration
-litellm
-python-dotenv
-PyYAML
-
-# DB
-sqlalchemy
-
-# Knowledge retrieval
-numpy
-sentence-transformers
-
-# Orchestration workflow
-langgraph
-grandalf
+# Optional: M3 hybrid retrieval (lexical is the default and needs nothing extra)
+# sentence-transformers

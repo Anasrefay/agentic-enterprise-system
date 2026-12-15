@@ -1,0 +1,188 @@
+"""M5 - Safety: permissions, risk, approvals, guarded writes, verification, recovery.
+
+Everything here is plain Python code. Model output can never grant itself
+permission or approval: an approval only comes from a human decision that
+the orchestrator (M1) receives through a LangGraph interrupt.
+
+Recovery table (bounded, no infinite retries):
+    transient error in a read step   -> retry the step once
+    timeout after a write            -> reconcile: look up the idempotency key;
+                                        if committed, use that result (never write twice);
+                                        if not found, retry the write once
+    write refused by business checks -> stop (failed), nothing written
+    verification failed              -> stop (failed) with the failed predicates
+    permission / tenant / approval   -> stop (blocked), nothing written
+"""
+
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import func, select
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session
+
+from common.contracts import Approval, PlanStep, Request, Verification
+from m4_business import tools
+from m4_business.database import (
+    POLICY_VERSION, Invoice, LedgerEntry, Operation, Order, PurchaseProposal, Quote, Refund,
+    Reservation,
+)
+
+# Which specialist actions each role may run (least privilege).
+ROLE_PERMISSIONS = {
+    "support": {"resolve_order", "answer_policy_question", "reply_to_customer"},
+    "operations": {"check_refund_eligibility", "check_stock", "check_shortage",
+                   "create_purchase_proposal", "summarize_purchase"},
+    "finance": {"prepare_refund", "commit_refund", "check_discount", "check_spend_limit"},
+    "sales": {"gather_quote_details", "recent_demand", "create_quote"},
+}
+WRITE_TOOLS = {
+    "commit_refund": tools.commit_refund,
+    "create_quote": tools.create_quote,
+    "create_purchase_proposal": tools.create_purchase_proposal,
+}
+APPROVERS = {"manager-T1": "T1", "manager-T2": "T2"}  # approver id -> tenant
+APPROVAL_TTL = timedelta(minutes=30)
+
+
+# ------------------------------------------------------------ checks
+def assess_risk(step: PlanStep) -> str:
+    if step.side_effect == "write":
+        return "high"
+    return "medium" if step.role == "finance" else "low"
+
+
+def check_permission(step: PlanStep) -> str | None:
+    if step.action not in ROLE_PERMISSIONS.get(step.role, set()):
+        return f"role '{step.role}' is not allowed to run '{step.action}'"
+    if step.side_effect == "write" and step.action not in WRITE_TOOLS:
+        return f"'{step.action}' is not a registered guarded write"
+    return None
+
+
+def check_tenant(request: Request, record_tenant: str | None) -> str | None:
+    if record_tenant is not None and record_tenant != request.tenant_id:
+        return f"tenant violation: record belongs to {record_tenant}, request is from {request.tenant_id}"
+    return None
+
+
+def needs_approval(step: PlanStep, action: dict) -> bool:
+    """Approval policy section 2 + quote policy section 4."""
+    if step.action in ("commit_refund", "create_purchase_proposal"):
+        return True
+    if step.action == "create_quote":
+        return bool(action.get("discount_needs_approval"))
+    return False
+
+
+# ------------------------------------------------------------ approvals
+def approval_request(step: PlanStep, action: dict) -> dict:
+    """What the human approver is shown (the exact action + its hash)."""
+    return {"step_id": step.step_id, "action": step.action, "details": action,
+            "action_hash": tools.action_hash(action), "policy_version": POLICY_VERSION}
+
+
+def record_approval(request: Request, step: PlanStep, action: dict, decision: dict) -> Approval:
+    """Turn a human decision ({"approved": bool, "approver_id": str}) into a bound Approval."""
+    return Approval(
+        step_id=step.step_id, action_hash=tools.action_hash(action),
+        approved=bool(decision.get("approved")), approver_id=str(decision.get("approver_id", "")),
+        tenant_id=request.tenant_id, policy_version=POLICY_VERSION,
+        expires_at=datetime.now(timezone.utc) + APPROVAL_TTL,
+    )
+
+
+def validate_approval(approval: Approval | None, request: Request, step: PlanStep,
+                      action: dict) -> str | None:
+    """None if this approval allows exactly this action now, else the reason."""
+    if approval is None:
+        return "no approval recorded"
+    if not approval.approved:
+        return f"approval refused by {approval.approver_id or 'approver'}"
+    if approval.step_id != step.step_id or approval.action_hash != tools.action_hash(action):
+        return "approval does not match this exact action (amount, items or version changed)"
+    if APPROVERS.get(approval.approver_id) != request.tenant_id:
+        return f"'{approval.approver_id}' is not an approver for tenant {request.tenant_id}"
+    if approval.approver_id == request.actor_id:
+        return "the requester cannot approve their own action"
+    if approval.policy_version != POLICY_VERSION:
+        return "approval was given under another policy version"
+    if datetime.now(timezone.utc) > approval.expires_at:
+        return "approval expired"
+    return None
+
+
+# ------------------------------------------------------------ guarded write
+def guarded_write(engine: Engine, request: Request, step: PlanStep, action: dict,
+                  approval: Approval | None, fault: str | None = None) -> dict:
+    """The ONLY way a write tool is executed. Returns the tool result plus `recovered`.
+
+    `fault` is used by M6 tests to inject failures:
+      "timeout_after_commit"  - the write succeeds but the response is lost
+      "order_changed"         - someone changes the order after approval
+    """
+    if needs_approval(step, action):
+        problem = validate_approval(approval, request, step, action)
+        if problem:
+            return {"success": False, "blocked": True, "reason": problem}
+    key = f"{request.request_id}:{step.step_id}:{tools.action_hash(action)[:16]}"
+    tool = WRITE_TOOLS[step.action]
+
+    if fault == "order_changed":
+        with Session(engine) as s, s.begin():
+            s.get(Order, action["order_id"]).version += 1
+
+    def attempt() -> dict:
+        with Session(engine) as s:
+            result = tool(s, action, key)
+            s.commit() if result.get("success") else s.rollback()
+        return result
+
+    try:
+        result = attempt()
+        if fault == "timeout_after_commit":
+            raise TimeoutError("write response lost after commit (injected fault)")
+        return {**result, "idempotency_key": key, "recovered": False}
+    except TimeoutError:
+        with Session(engine) as s:  # reconcile before any replay
+            done = tools.find_operation(s, key)
+        if done and done["status"] == "committed":
+            return {"success": True, "idempotency_key": key, "recovered": True, **done}
+        return {**attempt(), "idempotency_key": key, "recovered": True}
+
+
+# ------------------------------------------------------------ verification
+def verify_write(engine: Engine, step: PlanStep, action: dict, result: dict) -> Verification:
+    """Check the database really contains the expected effect (postconditions)."""
+    checks: dict[str, bool] = {}
+    ref = result.get("result_ref") or result.get("refund_id") or result.get("quote_id") \
+        or result.get("proposal_id")
+    with Session(engine) as s:
+        ops = s.scalar(select(func.count()).select_from(Operation)
+                       .where(Operation.idempotency_key == result.get("idempotency_key")))
+        checks["exactly_one_operation"] = ops == 1
+        if step.action == "commit_refund":
+            refund = s.get(Refund, ref)
+            order = s.get(Order, action["order_id"])
+            invoice = s.scalar(select(Invoice).where(Invoice.order_id == action["order_id"]))
+            checks["refund_recorded"] = refund is not None
+            checks["amount_matches_approval"] = bool(refund) and refund.amount == action["refund_amount"]
+            checks["order_status_updated"] = order.status in ("refunded", "partially_refunded")
+            checks["ledger_entry_written"] = bool(refund) and s.scalar(
+                select(func.count()).select_from(LedgerEntry)
+                .where(LedgerEntry.operation_id == refund.operation_id)) == 1
+            checks["invoice_reconciled"] = tools.money(invoice.refunded_amount) >= tools.money(
+                action["refund_amount"])
+        elif step.action == "create_quote":
+            quote = s.get(Quote, ref)
+            checks["quote_active"] = quote is not None and quote.status == "active"
+            checks["total_matches_code"] = bool(quote) and quote.total_amount == action["total_amount"]
+            checks["stock_reserved"] = bool(quote) and s.scalar(
+                select(func.count()).select_from(Reservation)
+                .where(Reservation.quote_id == quote.quote_id, Reservation.status == "held")) == 1
+        elif step.action == "create_purchase_proposal":
+            proposal = s.get(PurchaseProposal, ref)
+            checks["proposal_recorded"] = proposal is not None
+            checks["quantity_matches"] = bool(proposal) and proposal.quantity == action["quantity"]
+    return Verification(passed=all(checks.values()),
+                        passed_predicates=[k for k, ok in checks.items() if ok],
+                        failed_predicates=[k for k, ok in checks.items() if not ok])
