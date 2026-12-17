@@ -1,4 +1,4 @@
-# Multi-Agent Enterprise Business System
+# Multi-Agent LLM System for Business Workflow Automation
 
 An end-to-end, safety-first multi-agent system for enterprise operations (customer refunds, sales quotes, inventory replenishment, and policy Q&A). A staff request enters through a single entry point, passes through **six modular layers** orchestrated by **LangGraph**, and produces a verified, auditable business outcome backed by a relational database and a versioned fact ledger.
 
