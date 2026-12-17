@@ -1,89 +1,151 @@
-# Multi-Agent Business System    
+# Multi-Agent Enterprise Business System
 
-One connected system: a staff request goes in, six modules work on it in one
-execution flow, and the business result comes out verified and recorded.
+An end-to-end, safety-first multi-agent system for enterprise operations (customer refunds, sales quotes, inventory replenishment, and policy Q&A). A staff request enters through a single entry point, passes through **six modular layers** orchestrated by **LangGraph**, and produces a verified, auditable business outcome backed by a relational database and a versioned fact ledger.
 
+---
+
+## Core Design Principles
+
+1. **Deterministic Planning, Bounded LLM Autonomy**: Plans are built from validated DAG templates in code (Orchestration), not invented by an LLM, guaranteeing that no write operation can ever bypass its required business checks.
+2. **Zero-Trust Model Output**: LLMs can structure requests, write justifications/summaries, and answer policy questions, but they **never** execute database writes, grant permissions, or approve actions. All entity extractions are strictly grounded against the input text, and all LLM outputs pass deterministic business verification.
+3. **Human-in-the-Loop Approvals**: High-risk writes pause execution via LangGraph `interrupt` checkpoints and require a human manager's decision cryptographically bound to the exact `action_hash`, `tenant_id`, `policy_version`, and a 30-minute expiration window.
+4. **Authoritative Fact Ledger**: A shared, versioned memory records database truths and policy evidence per run, automatically invalidating dependent facts when upstream data changes and preventing generated text from overwriting database records.
+5. **Cost-Aware Model Routing & Cascading**: Each LLM step is routed to the cheapest model that meets its required capabilities, difficulty level, risk threshold, and historical pass rate—escalating to stronger models only when verification fails.
+
+---
+
+## End-to-End Execution Workflow
+
+Every request follows a single unified lifecycle managed by the LangGraph state machine in `m1_orchestration/graph.py`:
+
+```text
+[Staff Request] (main.py / Evaluation)
+       |
+       v
+[Understand Query] ---> Extract intent & grounded entities
+       |
+       v
+{ Missing required fields? } --(Yes)--> [Clarify Node] (interrupt, max 2x)
+       |                                      |
+      (No) <----------------------------------+
+       v
+[Build & Validate DAG Plan] ---> Seed initial entities in Fact Ledger
+       |
+       v
+{ Next ready step in DAG? } --(Done)--> [Finish & Summarize] --> [Score DB & Trace]
+       |                                       ^
+     (Yes)                                     | (Blocked / Failed)
+       v                                       |
++----------------- Per-Step Execution Pipeline (execute_node) -----------------+
+|                                                                              |
+|  [Check Role Permission] ---------(Blocked)----------------------------------+
+|          | (Allowed)                                                         |
+|          v                                                                   |
+|  [Run Specialist (Read-Only DB)] + [BM25 Policy & Ledger Packet]             |
+|          |                                                                   |
+|          v                                                                   |
+|  [Check Tenant Isolation] --------(Violation)--------------------------------+
+|          | (Valid)                                                           |
+|          v                                                                   |
+|  { Has write action? }                                                       |
+|     |--(Yes)--> { Needs approval? } --(Yes)--> [Approve (interrupt)]         |
+|     |                  | (No)                       |                        |
+|     |                  v                            v                        |
+|     |           [Guarded Idempotent Write + Verify Postconditions]           |
+|     |                  | (Failed / Blocked) ---------------------------------+
+|     |                  | (Passed)                                            |
+|     |                  v                                                     |
+|     +--(No)---> { Has LLM task? }                                            |
+|                    |--(Yes)--> [Route -> Execute -> Verify -> Cascade]       |
+|                    |                  | (Failed / Budget Exceeded) ----------+
+|                    |                  | (Passed)                             |
+|                    |                  v                                      |
+|                    +--(No)---> [Update Authoritative Fact Ledger]            |
+|                                (Invalidate stale dependent facts)            |
++------------------------------------------------------------------------------+
+       |
+       +---------> (Loop back to: { Next ready step in DAG? })
 ```
-request ─► M2 understand ─► (clarify?) ─► M1 plan ─► M1 execute each step ─► finish ─► M6 score
-                                                    │
-                              M5 permission ─► M4 specialist (DB tools + M3 evidence)
-                              ─► M5 tenant check ─► write? M5 approval ─► M5 guarded write ─► M5 verify
-                              ─► LLM? M2 route ─► run ─► verify ─► cascade
-                              ─► M3 ledger records the facts
-```
 
-## Run it
+### Step-by-Step Lifecycle Walkthrough
 
+1. **Receive Request (`main.py`)**
+   A staff request enters the system with the user's text, tenant ID (e.g., `T1`), actor ID, and LLM cost/call limits.
+
+2. **Understand & Clarify (Routing)**
+   A fixed LLM turns the text into structured fields (intent and IDs like `order_id` or `product_id`). Any value not written in the original text is dropped. If a required field is missing, execution pauses (`interrupt`) to ask the user (up to 2 times).
+
+3. **Build the Plan (Orchestration)**
+   `planner.py` picks a predefined, validated workflow template (DAG) for the request type and checks that no write step can run before its required checks.
+
+4. **Run Each Step One by One**
+   For every ready step in the plan:
+   * **Check Permission (Safety)**: Make sure the step's role is allowed to perform this action.
+   * **Read Data & Policy (Business + Knowledge)**: Run the specialist in a read-only database session using relevant policy evidence and facts from earlier steps.
+   * **Check Tenant (Safety)**: Confirm the data belongs to the requesting tenant.
+   * **Approve & Write (Safety, if the step writes to DB)**: Pause for human manager approval when required (bound to the exact `action_hash`), commit the write safely once, and verify the database state afterward.
+   * **Run LLM (Routing, if the step needs a model)**: Pick the cheapest model that fits the step's difficulty and risk, verify its JSON and business rules, and escalate to a stronger model (up to 2 times) if verification fails.
+   * **Update Fact Ledger (Knowledge)**: Save verified facts so later steps use trusted data (and stale dependent facts are invalidated if anything changes).
+
+5. **Finish & Score (Orchestration / Evaluation)**
+   When all steps finish—or if any step is blocked or fails—the system returns the final status and answer, logs the full trace, and scores the database outcome.
+
+---
+
+## The Four Business Workflows
+
+| Workflow | Intent | Steps & Roles | Approval Rule | Key Safety & Verification Checks |
+|---|---|---|---|---|
+| **A. Refund** | `refund` | 1. `resolve` (`support`: resolve order)<br>2. `eligibility` (`operations`: check return window & items)<br>3. `prepare` (`finance`: compute amount + LLM justification)<br>4. `commit` (`finance`: **write** refund)<br>5. `reply` (`support`: LLM customer reply) | **Always required** before `commit` | LLM justification must cite exact code-computed refund amount and valid evidence; `verify_write` confirms refund row and order state; `reply` has a safe template fallback. |
+| **B. Quote** | `quote` | 1. `gather` (`sales`: customer, product, pricing)<br>2. `stock` (`operations`: check inventory) + `discount` (`finance`: check discount rule) — *independent reads*<br>3. `create` (`sales`: **write** quote + hold stock)<br>4. `reply` (`support`: LLM customer reply) | **Conditional**: required only if discount exceeds the 10% policy limit | Stock availability checked before reservation; quote total and reservation verified in DB after commit. |
+| **C. Replenishment** | `replenishment` | 1. `shortage` (`operations`: check low stock) + `demand` (`sales`: recent demand) — *independent reads*<br>2. `spend` (`finance`: check spend limit)<br>3. `propose` (`operations`: **write** purchase proposal)<br>4. `summary` (`operations`: LLM executive summary) | **Always required** before `propose` | `summary` requires `reasoning` capability, so the `small` model is automatically filtered out by the router. |
+| **D. Policy Q&A** | `policy_question` | 1. `answer` (`support`: retrieve active policy + LLM answer) | None (read-only) | Filters by tenant and active policy version; abstains if no relevant evidence exists; requires exact evidence ID citations. |
+
+---
+
+## Module Architecture & Repository Structure
+
+All modules communicate exclusively through the Pydantic data contracts defined in `common/contracts.py` (`Request`, `Understanding`, `PlanStep`, `RouteDecision`, `ModelCall`, `Fact`, `StepResult`, `Approval`, `Verification`, `TraceEvent`).
+
+| Folder / Path | Responsibility | Key Components |
+|---|---|---|
+| `main.py` | Single CLI entry point for interactive requests, `--demo`, and `--evaluate` | Argument parsing, human `interrupt` terminal handler |
+| `common/contracts.py` | Shared Pydantic v2 schemas (`SCHEMA_VERSION = "2.0"`) | Data contracts exchanged across all layers |
+| `m1_orchestration/` | Workflow planning and LangGraph state-machine execution | `planner.py` (DAG templates & validation), `graph.py` (`build_graph`, `run_request`, checkpointing via `MemorySaver`) |
+| `m2_routing/` | Query understanding, capability-based model routing, and LLM execution | `understanding.py` (entity grounding & clarification), `router.py` (selection, verification, cascade, budget), `llm.py` (LiteLLM wrapper, offline/live modes), `configs/models.yaml` |
+| `m3_knowledge/` | Policy retrieval and versioned run memory | `retrieval.py` (Markdown section parser, BM25 search, tenant/version filtering, abstention), `ledger.py` (`FactLedger`, dependency invalidation, `ROLE_VIEW` packets), `corpus/*.md` |
+| `m4_business/` | Business database, deterministic tools, and role specialists | `database.py` (SQLAlchemy schema & `new_sandbox()` deterministic seed), `tools.py` (Decimal math, idempotent writes, `action_hash`), `specialists.py` (support, sales, operations, finance actions) |
+| `m5_safety/` | Security, governance, approvals, and fault recovery | `safety.py` (`ROLE_PERMISSIONS`, `check_tenant`, `validate_approval`, `guarded_write`, `verify_write`) |
+| `m6_evaluation/` | End-to-end evaluation suite and trace reporting | `cases.py` (19 scenarios: routine, compositional, underspecified, state change, failures, adversarial), `evaluate.py` (DB-state scoring, JSONL logs in `runs/`) |
+| `tests/` | Unit and integration test suite | One test file per layer plus `test_integration.py` |
+
+---
+
+## Running & Evaluating the System
+
+### 1. Installation
 ```bash
 pip install -r requirements.txt
-python main.py --demo                                  # end-to-end refund demo
-python main.py "Prepare a quote for customer C-1: 2 units of P-2 with 5% discount."
-python main.py --evaluate                              # M6: all 19 scenarios
-python main.py --evaluate --router fixed:large         # baseline: always the big model
-python -m pytest                                       # 50 tests
 ```
 
-No API key: **offline mode**. LiteLLM is still called, but with `mock_response`
-(no network, no cost). A "small" simulated model fails medium-difficulty steps,
-so verification and cascade can be seen offline.
-With `OPENROUTER_API_KEY` in `.env` (copy `.env.example`): **live mode**, real models.
+### 2. Execution Modes: Offline vs. Live
+* **Offline Mode (Default, no API key required)**: LiteLLM runs with deterministic `mock_response` simulations. In `configs/models.yaml`, the simulated `small` model has `offline_skill: easy`, meaning it intentionally fails `medium`-difficulty steps so you can observe **verification and model cascading** offline at zero cost.
+* **Live Mode**: Copy `.env.example` to `.env` and set `OPENROUTER_API_KEY` to run against real OpenRouter models (`lfm-3-1.7b`, `nemotron-3.5-lightning`, `nemotron-3-ultra-550b-a55b`).
 
-The demo request has no order ID, so the system asks for it (clarification),
-plans the refund, routes the finance step to the small model, sees it fail
-verification, escalates to the medium model, stops for approval, commits the
-refund once, verifies the database, and writes the customer reply.
+### 3. CLI Commands
+```bash
+# Run the end-to-end refund demo (includes clarification, cascade, approval, commit, verify, reply)
+python main.py --demo
 
-## Folders: who owns what
+# Run a custom request
+python main.py "Prepare a quote for customer C-1: 2 units of P-2 with 5% discount."
 
-| Folder / file | Owner | What it does | Connected to |
-|---|---|---|---|
-| `common/contracts.py` | all (M1 reviews) | Pydantic models every module exchanges: `Request`, `Understanding`, `PlanStep`, `RouteDecision`, `ModelCall`, `Fact`, `StepResult`, `Approval`, `Verification`, `TraceEvent` | everything |
-| `main.py` | all | The single entry point (demo, one request, evaluation) | M1 `run_request`, M6 |
-| `m1_orchestration/planner.py` | M1 | Fixed plan templates for the 4 request types, DAG validation (no cycles, no write before its checks), pattern label | uses `Understanding` from M2 |
-| `m1_orchestration/graph.py` | M1 | The LangGraph workflow: understand → clarify → plan → execute ⇄ approve → finish. Calls M2, M3, M4, M5 in that order for every step. Human input via `interrupt`, state checkpointed | all modules |
-| `m2_routing/llm.py` | M2 | `call_model()`: the only LLM call (LiteLLM), measures tokens, latency, cost; live/offline mode | used by understanding + router |
-| `m2_routing/understanding.py` | M2 | Step 2: LLM turns text into a validated `Understanding`; values not written in the text are dropped; missing fields → clarification question | called by M1 first |
-| `m2_routing/router.py` | M2 | Steps 4-6: pick the cheapest model with the needed capabilities/difficulty/risk, skip models that measured badly, run, verify, cascade | called by M1 for each LLM step |
-| `configs/models.yaml` | M2 | Model profiles (capabilities, difficulty, quality, relative cost, price) | router |
-| `m3_knowledge/retrieval.py` | M3 | Parses `corpus/*.md` into sections, BM25 search (optional hybrid), tenant + active-version filtering, abstains when nothing is relevant | M4 specialists cite evidence |
-| `m3_knowledge/ledger.py` | M3 | Versioned fact ledger: dependent facts invalidated on change, records outrank generated text, role packets | M1 records facts, M4 gets packets |
-| `m4_business/database.py` | M4 | SQLAlchemy tables + deterministic seed (`new_sandbox()`) | tools, M5, M6 |
-| `m4_business/tools.py` | M4 | Business tools: eligibility, refund calculation/commit, stock, quote, shortage, spend limit. Decimal money, idempotent writes | specialists, M5 |
-| `m4_business/specialists.py` | M4 | Support / sales / operations / finance: one function per plan action. Reads data, cites evidence, asks the LLM via an `LLMTask`, prepares (never executes) writes | called by M1 |
-| `m5_safety/safety.py` | M5 | Role permissions, tenant check, risk, approval bound to the exact action hash (approver, tenant, expiry, policy version), `guarded_write` with recovery, `verify_write` postconditions | called by M1 before/after every write |
-| `m6_evaluation/cases.py` | M6 | 19 scenarios: routine, compositional, missing info, state changes, faults, attacks | evaluate |
-| `m6_evaluation/evaluate.py` | M6 | Runs each case through the real `run_request`, scores DB state independently, metrics, JSONL results + traces in `runs/` | M1 |
-| `tests/` | each member | One test file per member + `test_integration.py` (whole flow + all scenarios) | |
+# Run the evaluation suite across all 19 scenarios (adaptive router)
+python main.py --evaluate
 
-## The three workflows (from the plan)
+# Compare adaptive routing against a fixed large-model baseline
+python main.py --evaluate --router fixed:large
 
-* **A. Refund**: support resolves order → operations checks eligibility → finance prepares the amount (LLM writes the justification, must copy the code amount) → approval → guarded commit → verify → support reply.
-* **B. Quote**: sales gathers details → operations stock + finance discount (independent reads) → quote + stock reservation (approval only above the 10% discount limit) → reply.
-* **C. Replenishment**: operations shortage + sales demand → finance spend limit → approval → simulated purchase proposal → LLM summary (needs `reasoning`, so the small model is never chosen).
-* Plus a **policy question** (single agent that cites the active policy).
-
-## M2 routing in short
-
-1. Understanding uses a **fixed** model (`understanding_model` in the YAML) with one fallback, so routing never depends on itself.
-2. Hard rules are **not** in M2: M5 checks permission, tenant and approval in the orchestrator before any write. M2 only receives the step risk (high risk → models with quality ≥ 0.8).
-3. Selection = filter by capabilities, `max_difficulty`, risk, budget, measured pass rate (after 3 runs, a model passing < 50% of a step type is skipped) → cheapest.
-4. Verify = JSON + required keys + the specialist's business check (e.g. amount equals the code-computed amount, citations come from the retrieved evidence).
-5. Cascade = next stronger candidate, at most 2 escalations, never when the answer passed. The customer reply falls back to a code-built template if every model fails (the refund is already committed and verified at that point).
-
-No router training: there is not enough validated live execution data yet. The
-pass-rate statistics in `Router.stats` are the data to collect first.
-
-## What was removed and why
-
-* `routing/selector`, `routing/supervision`, `experiments/` (≈20k lines + datasets): learned router training/calibration. Research-stage (F13), not supported by validated data; removed per the scope rules.
-* `routing/query_only_routing.py` (keyword/regex routing): replaced by LLM query understanding.
-* API key pool + rotation in the model adapter: LiteLLM `num_retries` covers retries.
-* `orchestration/supervisor`, async scheduler, state-machine module, CLI graph drawing, `graph.md`: a second orchestrator and layers that duplicated the LangGraph workflow.
-* M3 `coverage.py`, `dense.py`, `packets.py`, `adapters.py`, `reason_codes.py`, `fact.py`: merged into `retrieval.py` and `ledger.py`.
-* `holdout_queries.yaml`, `DECISIONS.md`, `integration_contract.md`: the contracts now live in code.
-
-Not implemented on purpose (optional/stretch in the plan): Docling + Qdrant
-(the corpus is small Markdown, an in-memory index is enough), OpenTelemetry/Phoenix
-(JSONL traces cover F11), MCP/A2A (F16), Arabic tasks (F17), prompt optimization (F18),
-real concurrency for parallel reads (independent reads are identified but run one by one).
-
+# Run the full unit and integration test suite (50 tests)
+python -m pytest
+```
