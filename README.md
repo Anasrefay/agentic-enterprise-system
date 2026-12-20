@@ -148,4 +148,10 @@ python main.py --evaluate --router fixed:large
 
 # Run the full unit and integration test suite (50 tests)
 python -m pytest
+
+# Measure and save the Week 9 M3 role-packet context-size comparison
+python -m m3_knowledge.measure --save
 ```
+
+The M3 measurement uses the `cl100k_base` tokenizer and is saved to
+`m3_knowledge/context_token_measurement.json`.

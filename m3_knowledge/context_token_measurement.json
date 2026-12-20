@@ -1,0 +1,29 @@
+{
+  "tokenizer": "tiktoken:cl100k_base",
+  "context_tokens": {
+    "refund-approved": {
+      "full_ledger": 428,
+      "all_active_facts": 79,
+      "packet_support": 64,
+      "packet_sales": 11,
+      "packet_operations": 46,
+      "packet_finance": 64
+    },
+    "quote-small-discount": {
+      "full_ledger": 404,
+      "all_active_facts": 77,
+      "packet_support": 57,
+      "packet_sales": 64,
+      "packet_operations": 44,
+      "packet_finance": 57
+    },
+    "replenish-usb-hub": {
+      "full_ledger": 286,
+      "all_active_facts": 56,
+      "packet_support": 10,
+      "packet_sales": 17,
+      "packet_operations": 27,
+      "packet_finance": 22
+    }
+  }
+}

@@ -5,6 +5,7 @@ sqlalchemy>=2.0          # M4 business sandbox (SQLite)
 litellm                  # M2 model access (live and offline mock)
 python-dotenv            # loads .env with API keys
 PyYAML                   # configs + policy front matter
+tiktoken>=0.7,<1          # M3 context-token measurement
 
 # Tests
 pytest>=8,<9
