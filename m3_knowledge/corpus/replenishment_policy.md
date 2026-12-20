@@ -28,3 +28,13 @@ A purchase order is only simulated in the sandbox. It is created after approval 
 
 ## 6. Duplicate orders
 The same purchase order must never be created twice.
+
+## 7. Coverage days
+Coverage days is the number of days of sales that the stock on hand should cover. This length is the business rule `coverage_days`.
+Operations divides the available stock by the daily sales rate of the last 30 days to get the days left. A product needs restocking when its days left are fewer than the coverage days, or when its available stock is at or below its reorder point.
+The planned order quantity brings the stock up to the larger of the reorder target and the coverage days of expected sales.
+
+## 8. Restock plan and deferred lines
+A restock plan covers every product that needs restocking, not only one. Its lines are sorted from the most urgent to the least urgent.
+Lines are added while the running total stays within the spending limit. When a line would pass the limit, that line and every less urgent line are marked deferred. A deferred line creates no purchase proposal and its quantity is not reduced.
+The manager approves the whole plan once. Only the lines that are not deferred are created after that approval.

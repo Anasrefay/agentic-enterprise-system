@@ -22,8 +22,8 @@ from common.contracts import Fact
 ROLE_VIEW = {
     "support": ("request.", "order.", "refund.", "policy.", "quote."),
     "sales": ("request.", "customer.", "product.", "stock.", "quote.", "policy."),
-    "operations": ("request.", "order.", "stock.", "demand.", "purchase.", "policy."),
-    "finance": ("request.", "order.", "refund.", "quote.", "spend.", "purchase.", "policy."),
+    "operations": ("request.", "order.", "stock.", "demand.", "purchase.", "plan.", "policy."),
+    "finance": ("request.", "order.", "refund.", "quote.", "spend.", "purchase.", "plan.", "policy."),
 }
 
 

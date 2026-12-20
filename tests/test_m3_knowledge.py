@@ -65,3 +65,20 @@ def test_role_packets_are_selective():
     ledger.record(Fact(key="stock.available", value=4, source="inventory:P-2"))
     assert "stock.available" not in ledger.packet("finance")
     assert "order.status" in ledger.packet("finance")
+
+
+def test_restock_policy_sections_are_retrieved():
+    coverage = ids("How many coverage days should the stock cover in a restock plan?", "default")
+    deferred = ids("What happens to restock plan lines that go over the spending limit?", "default")
+    assert "replenishment-policy:1.0:7" in coverage
+    assert "replenishment-policy:1.0:8" in deferred
+
+
+def test_plan_facts_reach_only_the_roles_that_need_them():
+    ledger = FactLedger()
+    ledger.record(Fact(key="plan.total_cost", value="1250.00", source="restock_plan"))
+    ledger.record(Fact(key="plan.deferred_lines", value=1, source="restock_plan"))
+    for role in ("operations", "finance"):
+        assert {"plan.total_cost", "plan.deferred_lines"} <= set(ledger.packet(role))
+    for role in ("support", "sales"):
+        assert not any(k.startswith("plan.") for k in ledger.packet(role))
