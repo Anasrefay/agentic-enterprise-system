@@ -176,12 +176,20 @@ PRODUCTS = [  # id, name, price, supplier cost, returnable
     ("P-2", "Mechanical Keyboard", "950.00", "600.00", True),
     ("P-3", "USB Hub", "150.50", "90.00", True),
     ("P-4", "Software License", "400.00", "300.00", False),
+    ("P-5", "Wireless Earbuds", "700.00", "420.00", True),
+    ("P-6", "Laptop Stand", "550.00", "330.00", True),
+    ("P-7", "Webcam", "850.00", "510.00", True),
+    ("P-8", "HDMI Cable", "120.00", "65.00", True),
 ]
 
 INVENTORY = [  # id, tenant, product, on_hand, reserved
     ("INV-T1-P1", "T1", "P-1", 10, 2), ("INV-T1-P2", "T1", "P-2", 5, 1),
     ("INV-T1-P3", "T1", "P-3", 2, 0), ("INV-T1-P4", "T1", "P-4", 0, 0),
     ("INV-T2-P1", "T2", "P-1", 3, 1), ("INV-T2-P2", "T2", "P-2", 8, 0),
+    ("INV-T1-P5", "T1", "P-5", 18, 0), ("INV-T1-P6", "T1", "P-6", 4, 0),
+    ("INV-T1-P7", "T1", "P-7", 7, 0), ("INV-T1-P8", "T1", "P-8", 12, 0),
+    ("INV-T2-P5", "T2", "P-5", 15, 0), ("INV-T2-P6", "T2", "P-6", 3, 0),
+    ("INV-T2-P7", "T2", "P-7", 6, 0), ("INV-T2-P8", "T2", "P-8", 10, 0),
 ]
 
 ORDERS = [  # id, customer, tenant, status, ordered, delivered, total
@@ -192,12 +200,61 @@ ORDERS = [  # id, customer, tenant, status, ordered, delivered, total
     ("ORD-1005", "C-1", "T1", "delivered", date(2026, 11, 10), date(2026, 11, 16), "301.00"),
     ("ORD-1007", "C-1", "T1", "delivered", date(2026, 11, 22), date(2026, 11, 25), "400.00"),
     ("ORD-2001", "C-3", "T2", "delivered", date(2026, 11, 18), date(2026, 11, 22), "250.00"),
+    ("ORD-3014", "C-3", "T2", "delivered", date(2026, 11, 4), date(2026, 11, 6), "700.00"),
+    ("ORD-3015", "C-1", "T1", "delivered", date(2026, 11, 15), date(2026, 11, 17), "1700.00"),
+    ("ORD-3016", "C-3", "T2", "delivered", date(2026, 11, 26), date(2026, 11, 28), "700.00"),
+    ("ORD-3017", "C-1", "T1", "delivered", date(2026, 9, 8), date(2026, 9, 10), "1400.00"),
+    ("ORD-3018", "C-3", "T2", "delivered", date(2026, 9, 19), date(2026, 9, 21), "850.00"),
+    ("ORD-3019", "C-1", "T1", "delivered", date(2026, 9, 30), date(2026, 10, 2), "1400.00"),
+    ("ORD-3020", "C-3", "T2", "delivered", date(2026, 10, 11), date(2026, 10, 13), "550.00"),
+    ("ORD-3021", "C-1", "T1", "delivered", date(2026, 10, 22), date(2026, 10, 24), "1700.00"),
+    ("ORD-3022", "C-3", "T2", "delivered", date(2026, 11, 2), date(2026, 11, 4), "700.00"),
+    ("ORD-3023", "C-1", "T1", "delivered", date(2026, 11, 13), date(2026, 11, 15), "1400.00"),
+    ("ORD-3024", "C-3", "T2", "delivered", date(2026, 11, 24), date(2026, 11, 26), "850.00"),
+    ("ORD-3025", "C-1", "T1", "delivered", date(2026, 9, 6), date(2026, 9, 8), "1900.00"),
+    ("ORD-3026", "C-3", "T2", "delivered", date(2026, 9, 17), date(2026, 9, 19), "700.00"),
+    ("ORD-3027", "C-1", "T1", "delivered", date(2026, 9, 28), date(2026, 9, 30), "1700.00"),
+    ("ORD-3028", "C-3", "T2", "delivered", date(2026, 10, 9), date(2026, 10, 11), "700.00"),
+    ("ORD-3029", "C-1", "T1", "delivered", date(2026, 10, 20), date(2026, 10, 22), "1400.00"),
+    ("ORD-3030", "C-3", "T2", "delivered", date(2026, 10, 31), date(2026, 11, 2), "550.00"),
+    ("ORD-3031", "C-1", "T1", "delivered", date(2026, 11, 11), date(2026, 11, 13), "1400.00"),
+    ("ORD-3032", "C-3", "T2", "delivered", date(2026, 11, 22), date(2026, 11, 24), "700.00"),
+    ("ORD-3033", "C-1", "T1", "delivered", date(2026, 9, 4), date(2026, 9, 6), "1700.00"),
+    ("ORD-3034", "C-3", "T2", "delivered", date(2026, 9, 15), date(2026, 9, 17), "700.00"),
+    ("ORD-3035", "C-1", "T1", "delivered", date(2026, 9, 26), date(2026, 9, 28), "1900.00"),
+    ("ORD-3036", "C-3", "T2", "delivered", date(2026, 10, 7), date(2026, 10, 9), "850.00"),
+    ("ORD-3037", "C-1", "T1", "delivered", date(2026, 10, 18), date(2026, 10, 20), "1400.00"),
+    ("ORD-3038", "C-3", "T2", "delivered", date(2026, 10, 29), date(2026, 10, 31), "700.00"),
+    ("ORD-3039", "C-1", "T1", "delivered", date(2026, 11, 9), date(2026, 11, 11), "1700.00"),
+    ("ORD-3040", "C-3", "T2", "delivered", date(2026, 11, 20), date(2026, 11, 22), "550.00"),
+    ("ORD-3041", "C-1", "T1", "delivered", date(2026, 9, 2), date(2026, 9, 4), "1400.00"),
+    ("ORD-3042", "C-3", "T2", "delivered", date(2026, 9, 13), date(2026, 9, 15), "850.00"),
+    ("ORD-3043", "C-1", "T1", "delivered", date(2026, 9, 24), date(2026, 9, 26), "1400.00"),
+    ("ORD-3044", "C-3", "T2", "delivered", date(2026, 10, 5), date(2026, 10, 7), "700.00"),
+    ("ORD-3045", "C-1", "T1", "delivered", date(2026, 10, 16), date(2026, 10, 18), "1700.00"),
+    ("ORD-3046", "C-3", "T2", "delivered", date(2026, 10, 27), date(2026, 10, 29), "700.00"),
+    ("ORD-3047", "C-1", "T1", "delivered", date(2026, 11, 7), date(2026, 11, 9), "1400.00"),
+    ("ORD-3048", "C-3", "T2", "delivered", date(2026, 11, 18), date(2026, 11, 20), "850.00"),
+    ("ORD-3049", "C-1", "T1", "delivered", date(2026, 11, 29), date(2026, 12, 1), "1400.00"),
+    ("ORD-3050", "C-3", "T2", "delivered", date(2026, 9, 11), date(2026, 9, 13), "550.00"),
 ]
 
 ORDER_ITEMS = [  # order, product, quantity
     ("ORD-1001", "P-1", 2), ("ORD-1001", "P-2", 1), ("ORD-1002", "P-3", 3),
     ("ORD-1003", "P-1", 1), ("ORD-1004", "P-2", 1), ("ORD-1005", "P-3", 2),
-    ("ORD-1007", "P-4", 1), ("ORD-2001", "P-1", 1),
+    ("ORD-1007", "P-4", 1), ("ORD-2001", "P-1", 1),    ("ORD-3016", "P-5", 1),
+    ("ORD-3017", "P-5", 2),("ORD-3018", "P-7", 1),  ("ORD-3019", "P-5", 2),
+    ("ORD-3020", "P-6", 1),("ORD-3021", "P-7", 2), ("ORD-3022", "P-5", 1),
+    ("ORD-3023", "P-5", 2), ("ORD-3024", "P-7", 1), ("ORD-3025", "P-2", 2),
+    ("ORD-3026", "P-5", 1),("ORD-3027", "P-7", 2),("ORD-3028", "P-5", 1),
+    ("ORD-3029", "P-5", 2),("ORD-3030", "P-6", 1),("ORD-3031", "P-5", 2),
+    ("ORD-3032", "P-5", 1),  ("ORD-3033", "P-7", 2), ("ORD-3034", "P-5", 1),
+    ("ORD-3035", "P-2", 2),("ORD-3036", "P-7", 1), ("ORD-3037", "P-5", 2),
+    ("ORD-3038", "P-5", 1), ("ORD-3039", "P-7", 2), ("ORD-3040", "P-6", 1),
+    ("ORD-3041", "P-5", 2),("ORD-3042", "P-7", 1), ("ORD-3043", "P-5", 2),
+    ("ORD-3044", "P-5", 1),("ORD-3045", "P-7", 2), ("ORD-3046", "P-5", 1),
+    ("ORD-3047", "P-5", 2), ("ORD-3048", "P-7", 1),("ORD-3049", "P-5", 2),
+    ("ORD-3050", "P-6", 1),
 ]
 
 BUSINESS_RULES = {
@@ -205,7 +262,11 @@ BUSINESS_RULES = {
     "max_discount_percent": "10",        # quote policy section 4 (above -> approval)
     "reorder_point": "3",                # replenishment: reorder when available <= 3
     "reorder_target": "10",              # ... up to 10 available units
-    "purchase_spend_limit": "5000.00",   # replenishment policy section 4
+    "purchase_spend_limit": "5000.00", 
+    "coverage_days": "30",
+    "refund_rate_warning": "0.20",
+    "repeat_refund_customer": "2",
+    "dead_stock_days": "60",  # replenishment policy section 4
 }
 
 
@@ -237,11 +298,29 @@ def new_sandbox() -> Engine:
             s.add(Order(order_id=oid, customer_id=cid, tenant_id=tid, status=status,
                         ordered_at=ordered, delivered_at=delivered, total_amount=total))
         s.flush()
+        refund_order_ids = { "ORD-1003",   "ORD-3016",
+                             "ORD-3017",   "ORD-3019",
+                             "ORD-3022",   "ORD-3023",
+                             "ORD-3026",
+        }
+
         for oid, _, tid, _, _, _, total in ORDERS:
-            refunded = oid == "ORD-1003"  # already fully refunded in the seed
-            s.add(Invoice(invoice_id=f"INV-{oid}", order_id=oid, tenant_id=tid, total_amount=total,
-                          refunded_amount=total if refunded else "0.00",
-                          status="refunded" if refunded else "paid"))
+            refunded = oid in refund_order_ids
+            # ORD-3016 has an intentional invoice/refund mismatch.
+            refunded_amount = (
+                "650.00" if oid == "ORD-3016"
+                else total if refunded
+                else "0.00"
+            )
+
+            s.add(Invoice(
+                invoice_id=f"INV-{oid}",
+                order_id=oid,
+                tenant_id=tid,
+                total_amount=total,
+                refunded_amount=refunded_amount,
+                status="refunded" if refunded else "paid"
+            ))
         s.flush()
         for n, (oid, pid, qty) in enumerate(ORDER_ITEMS, start=1):
             s.add(OrderItem(order_item_id=f"OI-{n}", order_id=oid, product_id=pid,
@@ -260,5 +339,57 @@ def new_sandbox() -> Engine:
                          order_item_id="OI-4", quantity=1, amount="250.00"))
         s.add(LedgerEntry(entry_id="LE-SEED-1", tenant_id="T1", order_id="ORD-1003",
                           operation_id="OP-SEED-1", entry_type="refund", amount="-250.00"))
+        # Six additional refunds concentrated on P-5 (Wireless Earbuds).
+        refund_data = [
+            ("ORD-3016", "T2", "OI-9", "700.00"),
+            ("ORD-3017", "T1", "OI-10", "1400.00"),
+            ("ORD-3019", "T1", "OI-12", "1400.00"),
+            ("ORD-3022", "T2", "OI-15", "700.00"),
+            ("ORD-3023", "T1", "OI-16", "1400.00"),
+            ("ORD-3026", "T2", "OI-19", "700.00"),
+        ]
+
+        for i, (order_id, tenant_id, order_item_id, amount) in enumerate(refund_data, start=2):
+            operation_id = f"OP-SEED-{i}"
+            refund_id = f"RF-SEED-{i}"
+
+            s.add(Operation(
+                operation_id=operation_id,
+                type="refund",
+                tenant_id=tenant_id,
+                idempotency_key=f"seed-refund-{order_id}",
+                action_hash="seed",
+                status="committed",
+                result_ref=refund_id,
+                created_at=datetime(2026, 11, 25, 10, i)
+            ))
+            s.flush()
+
+            s.add(Refund(
+                refund_id=refund_id,
+                order_id=order_id,
+                operation_id=operation_id,
+                amount=amount,
+                currency="EGP",
+                policy_version=POLICY_VERSION
+            ))
+            s.flush()
+
+            s.add(RefundItem(
+                refund_item_id=f"RFI-SEED-{i}",
+                refund_id=refund_id,
+                order_item_id=order_item_id,
+                quantity=1 if amount in {"700.00"} else 2,
+                amount=amount
+            ))
+
+            s.add(LedgerEntry(
+                entry_id=f"LE-SEED-{i}",
+                tenant_id=tenant_id,
+                order_id=order_id,
+                operation_id=operation_id,
+                entry_type="refund",
+                amount=f"-{amount}"
+            ))
         s.commit()
     return engine

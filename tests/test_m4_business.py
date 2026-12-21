@@ -4,7 +4,10 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from m4_business import tools
-from m4_business.database import Refund, new_sandbox
+from m4_business.database import (
+    Refund, RefundItem, OrderItem, Product, Order,
+    Invoice, BusinessRule, Inventory, new_sandbox
+)
 
 
 @pytest.fixture
@@ -67,3 +70,84 @@ def test_shortage_and_spend_limit(s):
     assert tools.check_spend_limit(s, "P-3", 8) == {"estimated_total": "720.00",
                                                      "spend_limit": "5000.00", "within_limit": True}
     assert not tools.check_shortage(s, "T1", "P-1")["shortage"]
+
+def test_seed_has_eight_products(s):
+    assert s.scalar(select(func.count()).select_from(Product)) == 8
+
+
+def test_seed_has_orders_for_both_tenants(s):
+    total = s.scalar(select(func.count()).select_from(Order))
+    assert 40 <= total <= 60
+
+    tenants = set(s.scalars(select(Order.tenant_id)).all())
+    assert tenants == {"T1", "T2"}
+
+
+def test_new_business_rules_are_seeded(s):
+    expected_rules = {
+        "coverage_days": "30",
+        "refund_rate_warning": "0.20",
+        "repeat_refund_customer": "2",
+        "dead_stock_days": "60",
+    }
+
+    for rule_name, expected_value in expected_rules.items():
+        rule = s.get(BusinessRule, rule_name)
+        assert rule is not None
+        assert rule.value == expected_value
+
+
+def test_seed_has_seven_refunds(s):
+    assert s.scalar(select(func.count()).select_from(Refund)) == 7
+
+
+def test_six_refunds_are_linked_to_wireless_earbuds(s):
+    count = s.scalar(
+        select(func.count())
+        .select_from(RefundItem)
+        .join(OrderItem, RefundItem.order_item_id == OrderItem.order_item_id)
+        .where(OrderItem.product_id == "P-5")
+    )
+
+    assert count == 6
+
+
+def test_invoice_refund_mismatch_is_seeded(s):
+    invoice = s.scalar(
+        select(Invoice).where(Invoice.order_id == "ORD-3016")
+    )
+
+    refund = s.scalar(
+        select(Refund).where(Refund.order_id == "ORD-3016")
+    )
+
+    assert invoice is not None
+    assert refund is not None
+    assert invoice.refunded_amount == "650.00"
+    assert refund.amount == "700.00"
+
+
+def test_fast_and_slow_selling_products_are_seeded(s):
+    p5_sales = s.scalar(
+        select(func.count())
+        .select_from(OrderItem)
+        .where(OrderItem.product_id == "P-5")
+    )
+
+    p8_sales = s.scalar(
+        select(func.count())
+        .select_from(OrderItem)
+        .where(OrderItem.product_id == "P-8")
+    )
+
+    assert p5_sales > 0
+    assert p8_sales == 0
+
+
+def test_slow_selling_product_has_inventory(s):
+    inventory = s.scalar(
+        select(Inventory).where(Inventory.product_id == "P-8")
+    )
+
+    assert inventory is not None
+    assert inventory.on_hand > 0
