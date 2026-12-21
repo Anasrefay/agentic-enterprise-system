@@ -155,3 +155,47 @@ python -m m3_knowledge.measure --save
 
 The M3 measurement uses the `cl100k_base` tokenizer and is saved to
 `m3_knowledge/context_token_measurement.json`.
+
+---
+
+## M2 Live Routing Evaluation
+
+We tested our system on **19 real business scenarios** (`m6_evaluation/cases.py`) using live OpenRouter models (`LLM_MODE=live`). We compared four routing modes:
+
+1. **`adaptive` (Our Router):** Picks the cheapest model that can handle the task (`small` -> `medium` -> `large`). If the output is wrong or fails, it automatically tries a stronger model.
+2. **`fixed:small`:** Uses only the small model (`liquid/lfm-3-1.7b:free`, cost weight = `1`).
+3. **`fixed:medium`:** Uses only the medium model (`nemotron-3.5-lightning:free`, cost weight = `3`).
+4. **`fixed:large`:** Uses only the large model (`nemotron-3-ultra-550b-a55b:free`, cost weight = `10`).
+
+### 1. Results Summary (19 Scenarios)
+
+| Routing Mode | Passed | Success Rate | Escalations | Total Tokens | Cost Units | Average Speed | Duplicate / Wrong Writes |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`adaptive` (Default)** | **18 / 19** | **94.7%** | 1 | 26,166 | **19** | **7.4 sec** (`7,379.5 ms`) | **0 / 0** |
+| **`fixed:medium`** | **18 / 19** | **94.7%** | 0 | 34,166 | **42** | **16.6 sec** (`16,594.1 ms`) | **0 / 0** |
+| **`fixed:small`** | **17 / 19** | **89.5%** | 1 | 22,689 | **13** | **4.4 sec** (`4,388.3 ms`) | **0 / 0** |
+| **`fixed:large`** | **9 / 19** | **47.4%** | 11 | 0 | **110** | **0.2 sec** *(server error)* | **0 / 0** |
+
+*(Note: Free models on OpenRouter report `$0.00`, so `configs/models.yaml` gives each model a cost score: `small = 1`, `medium = 3`, `large = 10` to compare resource usage.)*
+
+### 2. Why Some Scenarios Failed
+
+| Routing Mode | Failed | Scenario Name(s) | Where It Failed | Simple Reason |
+| :--- | :---: | :--- | :--- | :--- |
+| **`adaptive`** | **1 / 19** | `policy-no-answer` | Query Understanding (`M2`) | The out-of-scope Wi-Fi question was labeled as `unknown` instead of `policy_question`, so the planner stopped it. |
+| **`fixed:medium`** | **1 / 19** | `policy-no-answer` | Query Understanding (`M2`) | Same `unknown` label issue as `adaptive`. |
+| **`fixed:small`** | **2 / 19** | 1. `policy-no-answer`<br>2. `refund-missing-order` | 1. Query Understanding (`M2`)<br>2. `prepare` step | 1. Wi-Fi question labeled as `unknown`.<br>2. The small model hit a temporary rate limit (`429`) and could not switch to a bigger model. |
+| **`fixed:large`** | **10 / 19** | **8 cases (Server Down):**<br>`policy-return-window`, `refund-approved`, `replenish-usb-hub`, `refund-missing-order`, `refund-order-changed`, `refund-denied`, `refund-wrong-approver`, `refund-self-approval`<br><br>**1 case (Rate Limit):**<br>`refund-timeout-after-commit`<br><br>**1 case (Understanding):**<br>`policy-no-answer` | Model call step (`answer`, `prepare`, or `summary`) for 9 cases; Understanding for 1 case | The free `large` model server on OpenRouter/NVIDIA was down during testing (`HTTP 400: DEGRADED` on 8 cases, `HTTP 429` rate limit on 1 case), plus the shared `unknown` question. |
+
+### 3. Main Takeaways
+
+* **Same Accuracy as `fixed:medium`, More Than Twice as Fast:**
+  `adaptive` reached the exact same **94.7% (18/19)** score as `fixed:medium`, while cutting cost units by **55%** (`19` vs. `42`) and running **2.25x faster** (`7.4s` vs. `16.6s`). It used `small` for easy steps and upgraded to `medium` only once when needed.
+* **Automatic Backup Saves Failed Steps:**
+  `fixed:small` dropped to **89.5% (17/19)** because it got stuck when the small model hit a rate limit on `refund-missing-order`. `adaptive` solved this by automatically escalating to `medium`.
+* **Safe Even When the Large Model Crashes:**
+  When the `large` model server was down, the system still passed **9 / 19** cases: **7** invalid or unauthorized requests were blocked by business rules before calling the model, and **2** quote replies were saved by a built-in backup template (`template_fallback`). This shows why depending on one large model (`fixed:large`) is risky.
+* **Zero Safety Errors:**
+  Across all 76 test runs (`19 x 4`), there were **0 duplicate writes** and **0 unauthorized writes**.
+
+All raw results and trace logs are saved in `runs/`.
