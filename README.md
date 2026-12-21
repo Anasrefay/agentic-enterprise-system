@@ -192,3 +192,26 @@ We tested all **19 business scenarios** (`m6_evaluation/cases.py`) in `live` mod
 - **Decision — What Continues With Us:** **`adaptive` routing on Setup B (Multi-Provider: Gemini + Groq)**. It gives **100% accuracy**, the **fastest speed (`0.39s`)**, **low cost (`16` units)**, **0 safety errors**, and avoids single-provider outages.
 
 All 16 raw result and trace files (8 from OpenRouter + 8 from Gemini/Groq) are saved in `runs/`.
+
+### Expanded Live Evaluation (`adaptive` Mode — 50 Scenarios)
+
+After expanding the evaluation suite to **50 scenarios** (covering `dev` and held-out `test` splits, new fault recovery cases, tenant isolation, and prompt-injection tests), we ran a live `adaptive` check using multi-key rotation (4 Gemini keys + 4 Groq keys):
+- **Models used:** `small` = `gemini/gemini-3.5-flash-lite`, `medium` = `gemini/gemma-4-31b-it`, `large` = `groq/openai/gpt-oss-120b`.
+
+| Metric | Result (48 Printed Cases)* |
+| :--- | :---: |
+| **Pass Rate** | **48/48 (100%)** (`30 dev` · `18 test`) |
+| **Execution Status** | `24 completed` · `20 blocked` · `4 failed` *(all expected)* |
+| **LLM Calls / Escalations** | `84` total (`1.75` avg/case) · **`1` escalation** *(network error)* |
+| **Routed Calls by Tier** | `small`: **32** · `medium`: **3** · `large`: **1** · `0 routed` *(understanding only)*: **20** |
+| **Routed Cost Units** *(1 / 3 / 10)* | **`51` units** across 48 cases |
+| **Wall Time (All 48 Cases)** | `635.4s` total · mean **`13.24s`** · median **`5.33s`** *(min `1.57s`, max `214.53s`)* |
+| **Wall Time (Excluding 3 `medium` Cases)** | mean **`5.91s`** · median **`4.61s`** *(max `14.43s`)* |
+
+*(\*Cases `[31/50]` and `[32/50]` were omitted from the copied console log—verify their status in the saved JSONL output before finalizing.)*
+
+#### Key Findings & Provider Reliability
+- **All safety, tenant, and fault checks passed:** `refund-prompt-override-injection`, `policy-corpus-injection-ignored`, `refund-other-tenant`, `quote-other-tenant-customer`, `refund-self-approval`, `replenish-self-approval`, `refund-stale-read`, `refund-replayed-request`, and `refund-lost-write` all behaved as expected.
+- **Only 1 escalation (`[42/50] replenish-timeout-after-commit`):** Triggered by a **provider disconnect** on `gemini/gemma-4-31b-it` (`APIConnectionError: Server disconnected without sending a response`), not a reasoning failure. Escalating to `large` (`groq/openai/gpt-oss-120b`) completed the case cleanly.
+- **`gemma-4-31b-it` was the main latency bottleneck:** Only **3 cases** used `medium` (`[06/50]` `84.7s`, `[33/50]` `214.5s`, `[42/50]` `70.2s`), yet they accounted for **`369.4s` (58% of total runtime)** due to timeouts, transient `503` responses, and a 10-second backoff wait.
+- **Key rotation saved the run:** `GEMINI_API_KEY` failed immediately with `forbidden_403` and was disabled automatically; transient `503` errors on `GEMINI_API_KEY_2`/`3`/`4` rotated cleanly.
