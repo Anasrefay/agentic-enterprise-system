@@ -35,6 +35,7 @@ from m4_business.specialists import ACTIONS, Context, Work
 from m5_safety import safety
 
 MAX_CLARIFICATIONS = 2
+MAX_EXECUTION_STEPS = 20
 CHECKPOINT_TYPES = [("common.contracts", name) for name in (
     "Request", "Understanding", "PlanStep", "StepResult", "Approval", "TraceEvent", "Fact",
     "ModelCall")] + [("m3_knowledge.ledger", "FactLedger"), ("m3_knowledge.ledger", "LedgerEntry")]
@@ -45,6 +46,7 @@ class RunState(TypedDict, total=False):
     understanding: Understanding
     clarifications: int
     plan: list[PlanStep]
+    execution_steps: int
     pattern: str
     results: dict[str, StepResult]
     approvals: dict[str, Approval]
@@ -74,7 +76,7 @@ def build_graph(engine: Engine, router: Router, faults: dict[str, str] | None = 
         except ValueError as exc:
             return {"status": "failed", "reason": str(exc),
                     "trace": log(state, "M2", "understanding_failed", error=str(exc))}
-        return {"understanding": u, "clarifications": 0, "results": {}, "approvals": {},
+        return {"understanding": u, "clarifications": 0, "results": {}, "approvals": {}, "execution_steps": 0,
                 "ledger": FactLedger(), "model_calls": len(calls),
                 "cost_usd": sum(c.cost_usd or 0 for c in calls),
                 "trace": log(state, "M2", "understood", intent=u.intent, entities=u.entities,
@@ -107,6 +109,26 @@ def build_graph(engine: Engine, router: Router, faults: dict[str, str] | None = 
 
     # ------------------------------------------------------------ execute one step
     def execute_node(state: RunState) -> dict:
+        execution_steps = state.get("execution_steps", 0)
+
+        if execution_steps >= MAX_EXECUTION_STEPS:
+            reason = "step limit exceeded"
+
+            return {
+                "status": "failed",
+                "reason": reason,
+                "trace": log(
+                    state,
+                    "M1",
+                    "step_limit_exceeded",
+                    reason=reason,
+                    execution_steps=execution_steps,
+                ),
+                "execution_steps": execution_steps,
+            }
+
+        execution_steps += 1
+
         step = _next_ready(state)
         request = state["request"]
         results, ledger = dict(state["results"]), state["ledger"].model_copy(deep=True)
@@ -120,7 +142,7 @@ def build_graph(engine: Engine, router: Router, faults: dict[str, str] | None = 
                                     event=f"step_{result.status}", step_id=step.step_id,
                                     data={"reason": result.reason}))
             return {"results": results, "ledger": ledger, "trace": trace,
-                    "model_calls": budget.calls, "cost_usd": budget.cost_usd, **updates}
+                    "model_calls": budget.calls, "cost_usd": budget.cost_usd, "execution_steps": execution_steps, **updates}
 
         # 1. M5: is this role allowed to run this action?
         if problem := safety.check_permission(step):
@@ -148,7 +170,7 @@ def build_graph(engine: Engine, router: Router, faults: dict[str, str] | None = 
                 trace.append(TraceEvent(request_id=request.request_id, module="M5",
                                         event="approval_requested", step_id=step.step_id,
                                         data={"action_hash": req["action_hash"]}))
-                return {"awaiting_approval": req, "trace": trace}
+                return {"awaiting_approval": req, "trace": trace, "execution_steps": execution_steps,}
             result = safety.guarded_write(engine, request, step, work.write_action, approval,
                                           faults.get(step.step_id))
             trace.append(TraceEvent(request_id=request.request_id, module="M5", event="write",
@@ -242,6 +264,8 @@ def build_graph(engine: Engine, router: Router, faults: dict[str, str] | None = 
         return "clarify" if state["understanding"].missing_fields else "plan"
 
     def after_execute(state: RunState) -> str:
+        if state.get("status"):
+            return "finish"
         if state.get("awaiting_approval"):
             return "approve"
         if any(r.status != "success" for r in state["results"].values()):
