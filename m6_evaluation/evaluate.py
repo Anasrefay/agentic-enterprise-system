@@ -12,6 +12,7 @@ Metrics (only what we need):
 Results and full traces are written to runs/ as JSONL.
 """
 
+import os
 import json
 import time
 from datetime import datetime
@@ -105,10 +106,13 @@ def run_case(case: dict, router: Router) -> tuple[dict, dict]:
 
 def run_evaluation(router: Router, cases: list[dict] = CASES, write_files: bool = True) -> list[dict]:
     rows, traces = [], []
-    for case in cases:
+    is_live = os.getenv("LLM_MODE", "").lower() == "live"
+    for i, case in enumerate(cases):
         row, state = run_case(case, router)
         rows.append(row)
         traces += [e.model_dump(mode="json") for e in state.get("trace", [])]
+        if is_live and i < len(cases) - 1:
+            time.sleep(7)
 
     print(f"\nRouter: {router.mode}")
     print(f"{'CASE':<29}{'STATUS':<11}{'PASS':<6}{'CALLS':<7}{'ESC':<5}MODELS")

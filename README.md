@@ -158,44 +158,37 @@ The M3 measurement uses the `cl100k_base` tokenizer and is saved to
 
 ---
 
-## M2 Live Routing Evaluation
+## M2 Live Routing Evaluation (19 Scenarios)
 
-We tested our system on **19 real business scenarios** (`m6_evaluation/cases.py`) using live OpenRouter models (`LLM_MODE=live`). We compared four routing modes:
+We tested all **19 business scenarios** (`m6_evaluation/cases.py`) in `live` mode across two setups to compare accuracy, speed, cost, and API reliability:
+- **Setup A (Single Provider — OpenRouter `:free`):** `small` = `lfm-3-1.7b`, `medium` = `nemotron-3.5-lightning`, `large` = `nemotron-3-ultra-550b`.
+- **Setup B (Multi-Provider — Gemini + Groq):** `small` = `gemini-3.5-flash-lite` (Google), `medium` = `gpt-oss-20b` (Groq), `large` = `gpt-oss-120b` (Groq).
 
-1. **`adaptive` (Our Router):** Picks the cheapest model that can handle the task (`small` -> `medium` -> `large`). If the output is wrong or fails, it automatically tries a stronger model.
-2. **`fixed:small`:** Uses only the small model (`liquid/lfm-3-1.7b:free`, cost weight = `1`).
-3. **`fixed:medium`:** Uses only the medium model (`nemotron-3.5-lightning:free`, cost weight = `3`).
-4. **`fixed:large`:** Uses only the large model (`nemotron-3-ultra-550b-a55b:free`, cost weight = `10`).
+*(Eval change: added a 7-second pause between live cases in `m6_evaluation/evaluate.py` to stay under free per-minute rate limits.)*
 
-### 1. Results Summary (19 Scenarios)
+### 1. Side-by-Side Comparison
 
-| Routing Mode | Passed | Success Rate | Escalations | Total Tokens | Cost Units | Average Speed | Duplicate / Wrong Writes |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`adaptive` (Default)** | **18 / 19** | **94.7%** | 1 | 26,166 | **19** | **7.4 sec** (`7,379.5 ms`) | **0 / 0** |
-| **`fixed:medium`** | **18 / 19** | **94.7%** | 0 | 34,166 | **42** | **16.6 sec** (`16,594.1 ms`) | **0 / 0** |
-| **`fixed:small`** | **17 / 19** | **89.5%** | 1 | 22,689 | **13** | **4.4 sec** (`4,388.3 ms`) | **0 / 0** |
-| **`fixed:large`** | **9 / 19** | **47.4%** | 11 | 0 | **110** | **0.2 sec** *(server error)* | **0 / 0** |
+| Routing Mode | Setup A: OpenRouter<br>(Passed / Latency / Cost Units) | Setup B: Gemini + Groq<br>(Passed / Latency / Cost Units) | Duplicate / Wrong Writes |
+| :--- | :---: | :---: | :---: |
+| **`adaptive` (Our Router)** | 18/19 (94.7%) · 7.4s · `19` units | **19/19 (100%) · 0.39s · `16` units** | **0 / 0** |
+| **`fixed:small`** | 17/19 (89.5%) · 4.4s · `13` units | **19/19 (100%) · 1.50s · `14` units** | **0 / 0** |
+| **`fixed:medium`** | 18/19 (94.7%) · 16.6s · `42` units | **19/19 (100%) · 0.50s · `42` units** | **0 / 0** |
+| **`fixed:large`** | 9/19 (47.4%) · 0.2s *(error)* · `110` units | **19/19 (100%) · 0.52s · `140` units** | **0 / 0** |
 
-*(Note: Free models on OpenRouter report `$0.00`, so `configs/models.yaml` gives each model a cost score: `small = 1`, `medium = 3`, `large = 10` to compare resource usage.)*
+*(Note: Free tiers report ~$0.00 real spend, so `configs/models.yaml` weights compute usage as `small = 1`, `medium = 3`, `large = 10`.)*
 
-### 2. Why Some Scenarios Failed
+### 2. What Failed and Why 
 
-| Routing Mode | Failed | Scenario Name(s) | Where It Failed | Simple Reason |
-| :--- | :---: | :--- | :--- | :--- |
-| **`adaptive`** | **1 / 19** | `policy-no-answer` | Query Understanding (`M2`) | The out-of-scope Wi-Fi question was labeled as `unknown` instead of `policy_question`, so the planner stopped it. |
-| **`fixed:medium`** | **1 / 19** | `policy-no-answer` | Query Understanding (`M2`) | Same `unknown` label issue as `adaptive`. |
-| **`fixed:small`** | **2 / 19** | 1. `policy-no-answer`<br>2. `refund-missing-order` | 1. Query Understanding (`M2`)<br>2. `prepare` step | 1. Wi-Fi question labeled as `unknown`.<br>2. The small model hit a temporary rate limit (`429`) and could not switch to a bigger model. |
-| **`fixed:large`** | **10 / 19** | **8 cases (Server Down):**<br>`policy-return-window`, `refund-approved`, `replenish-usb-hub`, `refund-missing-order`, `refund-order-changed`, `refund-denied`, `refund-wrong-approver`, `refund-self-approval`<br><br>**1 case (Rate Limit):**<br>`refund-timeout-after-commit`<br><br>**1 case (Understanding):**<br>`policy-no-answer` | Model call step (`answer`, `prepare`, or `summary`) for 9 cases; Understanding for 1 case | The free `large` model server on OpenRouter/NVIDIA was down during testing (`HTTP 400: DEGRADED` on 8 cases, `HTTP 429` rate limit on 1 case), plus the shared `unknown` question. |
+- **Setup B (Gemini + Groq):** **0 failures (19/19 passed)** across all four modes. Even the out-of-scope Wi-Fi question (`policy-no-answer`) was properly understood and answered politely.
+- **Setup A (OpenRouter) Failures:**
+  - `policy-no-answer` *(failed in all 4 modes)*: The small model labeled the Wi-Fi question as `unknown` instead of `policy_question`, so the planner stopped it.
+  - `refund-missing-order` *(failed in `fixed:small`)*: Hit a temporary `429` rate limit with no escalation backup enabled.
+  - **9 cases in `fixed:large`**: NVIDIA's free endpoint on OpenRouter was down during testing (`HTTP 400: DEGRADED` on 8 cases, `HTTP 429` rate limit on 1 case). Business rules still blocked all 7 invalid requests and `template_fallback` saved 2 quote replies.
 
-### 3. Main Takeaways
+### 3. Cost, Request Limits & Which Setup Should Continue
 
-* **Same Accuracy as `fixed:medium`, More Than Twice as Fast:**
-  `adaptive` reached the exact same **94.7% (18/19)** score as `fixed:medium`, while cutting cost units by **55%** (`19` vs. `42`) and running **2.25x faster** (`7.4s` vs. `16.6s`). It used `small` for easy steps and upgraded to `medium` only once when needed.
-* **Automatic Backup Saves Failed Steps:**
-  `fixed:small` dropped to **89.5% (17/19)** because it got stuck when the small model hit a rate limit on `refund-missing-order`. `adaptive` solved this by automatically escalating to `medium`.
-* **Safe Even When the Large Model Crashes:**
-  When the `large` model server was down, the system still passed **9 / 19** cases: **7** invalid or unauthorized requests were blocked by business rules before calling the model, and **2** quote replies were saved by a built-in backup template (`template_fallback`). This shows why depending on one large model (`fixed:large`) is risky.
-* **Zero Safety Errors:**
-  Across all 76 test runs (`19 x 4`), there were **0 duplicate writes** and **0 unauthorized writes**.
+- **Which is most expensive?** **`fixed:large`** (`140` cost units) is **8.75x more expensive** than **`adaptive`** (`16` units) and **3.3x more expensive** than **`fixed:medium`** (`42` units) for the exact same 100% score.
+- **Which handles more requests?** **Setup B (Gemini + Groq)** handles much higher daily volume because limits are split across providers (~500 req/day on Gemini + 1,000 req/day per model on Groq), whereas OpenRouter shares 50 free requests/day across all models.
+- **Decision — What Continues With Us:** **`adaptive` routing on Setup B (Multi-Provider: Gemini + Groq)**. It gives **100% accuracy**, the **fastest speed (`0.39s`)**, **low cost (`16` units)**, **0 safety errors**, and avoids single-provider outages.
 
-All raw results and trace logs are saved in `runs/`.
+All 16 raw result and trace files (8 from OpenRouter + 8 from Gemini/Groq) are saved in `runs/`.
