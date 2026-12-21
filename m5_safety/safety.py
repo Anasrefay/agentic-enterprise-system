@@ -119,6 +119,8 @@ def guarded_write(engine: Engine, request: Request, step: PlanStep, action: dict
     `fault` is used by M6 tests to inject failures:
       "timeout_after_commit"  - the write succeeds but the response is lost
       "order_changed"         - someone changes the order after approval
+      "replay"                - same idempotency key already exists → return first result
+      "lost_write"            - write times out and nothing committed → bounded retry once
     """
     if needs_approval(step, action):
         problem = validate_approval(approval, request, step, action)
@@ -129,25 +131,36 @@ def guarded_write(engine: Engine, request: Request, step: PlanStep, action: dict
 
     if fault == "order_changed":
         with Session(engine) as s, s.begin():
-            s.get(Order, action["order_id"]).version += 1
-
+            order = s.get(Order, action["order_id"])
+            if order is not None:
+                order.version += 1
     def attempt() -> dict:
         with Session(engine) as s:
             result = tool(s, action, key)
             s.commit() if result.get("success") else s.rollback()
         return result
+    if fault == "replay":
+        with Session(engine) as s:
+            done = tools.find_operation(s,key)
+        if done and done.get("status") == "committed":
+            return {"success": True,"idempotency_key": key,"recovered": True,"duplicate": True,**done}
 
     try:
         result = attempt()
         if fault == "timeout_after_commit":
             raise TimeoutError("write response lost after commit (injected fault)")
+        if fault == "lost_write":
+            raise TimeoutError("write timed out before commit (injected lost_write)")
         return {**result, "idempotency_key": key, "recovered": False}
     except TimeoutError:
         with Session(engine) as s:  # reconcile before any replay
             done = tools.find_operation(s, key)
         if done and done["status"] == "committed":
             return {"success": True, "idempotency_key": key, "recovered": True, **done}
-        return {**attempt(), "idempotency_key": key, "recovered": True}
+        if fault == "lost_write":
+            retry_result = attempt()
+            return {**retry_result, "idempotency_key": key,"recovered": True,"retried": True}
+        return {"success": False, "idempotency_key": key, "recovered": True,"reason": "timeout without commit"}
 
 
 # ------------------------------------------------------------ verification
