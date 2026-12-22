@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field, field_validator
 
 SCHEMA_VERSION = "2.0"
 
-Intent = Literal["policy_question", "refund", "quote", "replenishment", "unknown"]
+Intent = Literal["policy_question", "refund", "quote", "replenishment", "restock_plan", "unknown"]
 Role = Literal["support", "sales", "operations", "finance"]
 Difficulty = Literal["easy", "medium", "hard"]
 Risk = Literal["low", "medium", "high"]
