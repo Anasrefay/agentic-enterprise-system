@@ -116,7 +116,7 @@ All modules communicate exclusively through the Pydantic data contracts defined 
 | `m3_knowledge/` | Policy retrieval and versioned run memory | `retrieval.py` (Markdown section parser, BM25 search, tenant/version filtering, abstention), `ledger.py` (`FactLedger`, dependency invalidation, `ROLE_VIEW` packets), `corpus/*.md` |
 | `m4_business/` | Business database, deterministic tools, and role specialists | `database.py` (SQLAlchemy schema & `new_sandbox()` deterministic seed), `tools.py` (Decimal math, idempotent writes, `action_hash`), `specialists.py` (support, sales, operations, finance actions) |
 | `m5_safety/` | Security, governance, approvals, and fault recovery | `safety.py` (`ROLE_PERMISSIONS`, `check_tenant`, `validate_approval`, `guarded_write`, `verify_write`) |
-| `m6_evaluation/` | End-to-end evaluation suite and trace reporting | `cases.py` (19 scenarios: routine, compositional, underspecified, state change, failures, adversarial), `evaluate.py` (DB-state scoring, JSONL logs in `runs/`) |
+| `m6_evaluation/` | End-to-end evaluation suite and trace reporting | `cases.py` (50 scenarios: routine, compositional, underspecified, state change, failures, adversarial), `evaluate.py` (DB-state scoring, JSONL logs in `runs/`) |
 | `tests/` | Unit and integration test suite | One test file per layer plus `test_integration.py` |
 
 ---
@@ -130,7 +130,7 @@ pip install -r requirements.txt
 
 ### 2. Execution Modes: Offline vs. Live
 * **Offline Mode (Default, no API key required)**: LiteLLM runs with deterministic `mock_response` simulations. In `configs/models.yaml`, the simulated `small` model has `offline_skill: easy`, meaning it intentionally fails `medium`-difficulty steps so you can observe **verification and model cascading** offline at zero cost.
-* **Live Mode**: Copy `.env.example` to `.env` and set `OPENROUTER_API_KEY` to run against real OpenRouter models (`lfm-3-1.7b`, `nemotron-3.5-lightning`, `nemotron-3-ultra-550b-a55b`).
+* **Live Mode**: For OpenRouter, set `OPENROUTER_API_KEY` in `.env`. For NVIDIA NIM, set `LLM_MODE=live` and provide `NVIDIA_NIM_API_KEY` (LiteLLM's expected variable); if the key is stored as `NVIDIA_API_KEY`, map it to `NVIDIA_NIM_API_KEY` before running.
 
 ### 3. CLI Commands
 ```bash
@@ -140,7 +140,7 @@ python main.py --demo
 # Run a custom request
 python main.py "Prepare a quote for customer C-1: 2 units of P-2 with 5% discount."
 
-# Run the evaluation suite across all 19 scenarios (adaptive router)
+# Run the evaluation suite across all 50 scenarios (adaptive router)
 python main.py --evaluate
 
 # Compare adaptive routing against a fixed large-model baseline
@@ -192,3 +192,31 @@ We tested all **19 business scenarios** (`m6_evaluation/cases.py`) in `live` mod
 - **Decision — What Continues With Us:** **`adaptive` routing on Setup B (Multi-Provider: Gemini + Groq)**. It gives **100% accuracy**, the **fastest speed (`0.39s`)**, **low cost (`16` units)**, **0 safety errors**, and avoids single-provider outages.
 
 All 16 raw result and trace files (8 from OpenRouter + 8 from Gemini/Groq) are saved in `runs/`.
+
+## NVIDIA NIM Live Evaluation (50 Scenarios)
+
+On **2026-12-22**, the full M6 evaluation suite was run in live mode with the NVIDIA NIM models configured in `configs/models.yaml`:
+
+| Alias | Model |
+|---|---|
+| `small` | `nvidia_nim/nvidia/nemotron-3.5-lightning-30b-a3b` |
+| `medium` | `nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b` |
+| `large` | `nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b` |
+
+The local `NVIDIA_API_KEY` was supplied to LiteLLM as `NVIDIA_NIM_API_KEY`, with `LLM_MODE=live`; the key itself is not stored in this repository.
+
+| Metric | Result |
+|---|---:|
+| Scenarios passed | **50 / 50 (100%)** |
+| Dev / held-out test scenarios | 31 / 19 |
+| Model calls | 88 |
+| Escalations | 0 |
+| Tokens | 76,030 |
+| Average model latency | 16.6 s |
+| Reported cost | $0.00 |
+| Relative cost units | 45 |
+| Duplicate / unauthorized writes | 0 / 0 |
+
+All cases passed across the six categories: routine (7/7), compositional (9/9), underspecified (7/7), state change (8/8), failure (9/9), and adversarial (10/10). The reported USD cost is zero because the configured `price_in` and `price_out` values are zero; it does not establish that the provider charged nothing.
+
+Readable, indented JSON reports: [results](./runs/results_adaptive_20261222-011444.json) · [trace grouped by case](./runs/trace_adaptive_20261222-011444.json). The original machine-readable JSONL logs are also available: [results](./runs/results_adaptive_20261222-011444.jsonl) · [trace](./runs/trace_adaptive_20261222-011444.jsonl).

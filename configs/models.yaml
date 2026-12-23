@@ -9,8 +9,8 @@
 # offline_skill    ONLY for offline mode (no API key): hardest difficulty the simulated
 #                  model answers correctly. Lets us test verification + cascade offline.
 
-understanding_model: small      # fixed model for query understanding (not routed -> no circular routing)
-understanding_fallback: medium  # used once if the first answer is not valid
+understanding_model: small # fixed model for query understanding (not routed -> no circular routing)
+understanding_fallback: medium # used once if the first answer is not valid
 
 models:
   small:
@@ -24,7 +24,7 @@ models:
     offline_skill: easy
 
   medium:
-    model: groq/openai/gpt-oss-20b
+    model: gemini/gemma-4-26b-a4b-it
     capabilities: [text, json, reasoning]
     max_difficulty: hard
     quality: 0.85
