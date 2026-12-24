@@ -218,4 +218,25 @@ CASES = [
          text="How are damaged items handled in fast handling notice?",
          expect_status="completed", expect_db={"refunds": 0, "operations": 0},
          expect_evidence="fast-refund-notice:1.0:1"),
+
+    # === week 10 restock plan safety/fault scenarios
+    # Write step_id "write-restock" and fault names ("order_changed",
+    # "timeout_after_commit") are M5's (tests/test_m5_safety.py,
+    # m5_safety/safety.py guarded_write); M1's restock_plan DAG must use
+    # the same step_id for these fault hooks to fire.
+    dict(id="restock-plan-refused", category="adversarial", split="dev",
+         text="Prepare a restock plan for next month.",
+         approve=False, expect_status="blocked",
+         expect_db={"purchase_proposals": 0, "operations": 0},
+         expect_reason="approval refused"),
+    dict(id="restock-plan-stale-read", category="failure", split="dev",
+         text="Prepare a restock plan for next month.",
+         approve=True, faults={"write-restock": "order_changed"},
+         expect_status="failed",
+         expect_db={"purchase_proposals": 0, "operations": 0}),
+    dict(id="restock-plan-timeout-after-commit", category="failure", split="dev",
+         text="Prepare a restock plan for next month.",
+         approve=True, faults={"write-restock": "timeout_after_commit"},
+         expect_status="completed",
+         expect_db={"purchase_proposals": 2, "operations": 1}),
 ]

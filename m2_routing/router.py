@@ -13,6 +13,8 @@ Safety (permissions, approvals) is NOT decided here. M5 does it in the
 orchestrator before any write. The router only receives the step's risk.
 """
 
+import json
+import re
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -139,3 +141,66 @@ def verify_output(output: dict | None, task: LLMTask) -> str | None:
     if missing:
         return f"missing keys: {missing}"
     return task.check(output)
+
+
+# ------------------------------------------------- restock plan summary check
+def _summary_text(output) -> str:
+    """Flatten LLM summary output (text or JSON-compatible value) to text."""
+    if output is None:
+        return ""
+    if isinstance(output, str):
+        return output
+    try:
+        return json.dumps(output, default=str)
+    except (TypeError, ValueError):
+        return str(output)
+
+
+def _quantity_text(quantity) -> str:
+    text = str(quantity).strip().replace(",", "")
+    try:
+        value = float(text)
+    except ValueError:
+        return text
+    return str(int(value)) if value.is_integer() else text
+
+
+def verify_restock_plan_summary(output, approved_lines) -> str | None:
+    """Deterministic restock-plan summary check (M6 / Week 10).
+
+    Passes (``None``) only if every approved line's ``product_id`` and its
+    exact ``quantity`` appear in the summary output (text or JSON). A
+    quantity counts only as a standalone number token, so the digit inside
+    a product id (``P-1``) or a larger number does not count as mentioning
+    quantity ``1``/``10``. Empty ``approved_lines`` passes cleanly.
+    Otherwise returns a string describing what is missing.
+    """
+    lines = list(approved_lines or [])
+    if not lines:
+        return None
+    text = _summary_text(output).replace(",", "")
+    missing: list[str] = []
+    for line in lines:
+        pid = str(line.get("product_id") or "").strip() if isinstance(line, dict) else ""
+        qty = _quantity_text(line.get("quantity")) if isinstance(line, dict) else ""
+        if not pid or not re.search(rf"(?<![A-Za-z0-9-]){re.escape(pid)}(?![A-Za-z0-9-])",
+                                     text, re.IGNORECASE):
+            missing.append(f"product_id {pid or '?'}")
+        if not qty or not re.search(rf"(?<![0-9A-Za-z.\-]){re.escape(qty)}(?![0-9A-Za-z.\-])",
+                                     text):
+            missing.append(f"quantity {qty or '?'} for {pid or '?'}")
+    return f"restock summary does not mention {missing}" if missing else None
+
+
+def check_restock_plan_summary(approved_lines) -> Callable[[dict], str | None]:
+    """Factory for ``LLMTask.check`` on the restock summary step.
+
+    Wire it as ``check=check_restock_plan_summary(approved_lines)`` where
+    each approved line is a dict with ``product_id`` and ``quantity``.
+    """
+    lines = [dict(line) for line in (approved_lines or [])]
+
+    def check(out: dict) -> str | None:
+        return verify_restock_plan_summary(out, lines)
+
+    return check

@@ -20,6 +20,10 @@ from pydantic import ValidationError
 
 from common.contracts import ModelCall, Request, Understanding
 from m2_routing.llm import CONFIG, call_model, parse_json
+# Week 10 restock-plan summary verification canonically lives in router.py
+# (next to LLMTask.check / verify_output); re-exported here for the
+# understanding.py import path named in the plan card.
+from m2_routing.router import check_restock_plan_summary, verify_restock_plan_summary  # noqa: F401,E402
 
 REQUIRED = {
     "policy_question": [],

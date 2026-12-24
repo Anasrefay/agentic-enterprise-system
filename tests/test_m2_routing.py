@@ -2,7 +2,9 @@
 import pytest
 
 from common.contracts import PlanStep, Request
-from m2_routing.router import Budget, BudgetExceeded, LLMTask, Router
+from m2_routing.router import (Budget, BudgetExceeded, LLMTask, Router,
+                               check_restock_plan_summary, verify_output,
+                               verify_restock_plan_summary)
 from m2_routing.understanding import apply_answers, offline_extract, understand, validate
 
 
@@ -97,3 +99,49 @@ def test_budget_is_enforced():
     s, router = step(difficulty="medium"), Router()
     with pytest.raises(BudgetExceeded):
         router.run(s, task({"amount": "10.00"}), router.decide(s, "low"), Budget(1, 1))
+
+
+# ------------------------------------------------- Week 10: restock summary check
+RESTOCK_LINES = [{"product_id": "P-4", "quantity": 10}, {"product_id": "P-3", "quantity": 8}]
+
+
+def test_restock_summary_passes_when_all_ids_and_quantities_mentioned():
+    assert verify_restock_plan_summary(
+        "Restock P-4: 10 units, P-3: 8 units.", RESTOCK_LINES) is None
+    # JSON-shaped LLM output is flattened the same way.
+    out = {"summary": "P-4: 10 units, P-3: 8 units"}
+    assert verify_restock_plan_summary(out, RESTOCK_LINES) is None
+    out_json_lines = {"lines": [{"product_id": "P-4", "quantity": 10},
+                                 {"product_id": "P-3", "quantity": 8}]}
+    assert verify_restock_plan_summary(out_json_lines, RESTOCK_LINES) is None
+
+
+def test_restock_summary_fails_when_product_id_omitted():
+    problem = verify_restock_plan_summary("Restock P-4: 10 units.", RESTOCK_LINES)
+    assert problem is not None and "P-3" in problem
+
+
+def test_restock_summary_fails_when_quantity_omitted_or_altered():
+    omitted = verify_restock_plan_summary("Restock P-4 and P-3: 8 units.", RESTOCK_LINES)
+    assert omitted is not None and "quantity 10 for P-4" in omitted
+    altered = verify_restock_plan_summary("Restock P-4: 99 units, P-3: 8 units.", RESTOCK_LINES)
+    assert altered is not None and "quantity 10 for P-4" in altered
+
+
+def test_restock_summary_quantity_inside_product_id_does_not_count():
+    # The "1" in P-1 is not a mention of quantity 1.
+    problem = verify_restock_plan_summary(
+        "Restock P-1.", [{"product_id": "P-1", "quantity": 1}])
+    assert problem is not None and "quantity 1 for P-1" in problem
+
+
+def test_restock_summary_empty_approved_lines_passes():
+    assert verify_restock_plan_summary("", []) is None
+    assert verify_restock_plan_summary(None, []) is None
+
+
+def test_restock_summary_check_wires_into_llm_task():
+    task = LLMTask(instruction="x", context={}, required_keys=["summary"],
+                   check=check_restock_plan_summary(RESTOCK_LINES))
+    assert verify_output({"summary": "P-4: 10 units, P-3: 8 units"}, task) is None
+    assert verify_output({"summary": "P-4: 10 units"}, task) is not None
