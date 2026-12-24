@@ -31,7 +31,9 @@ from m4_business.database import (
 ROLE_PERMISSIONS = {
     "support": {"resolve_order", "answer_policy_question", "reply_to_customer"},
     "operations": {"check_refund_eligibility", "check_stock", "check_shortage",
-                   "create_purchase_proposal", "summarize_purchase"},
+                   "create_purchase_proposal", "summarize_purchase",
+                   "check_stock_levels", "compute_sales_rates",
+                   "fit_restock_budget","create_restock_proposals",},
     "finance": {"prepare_refund", "commit_refund", "check_discount", "check_spend_limit"},
     "sales": {"gather_quote_details", "recent_demand", "create_quote"},
 }
@@ -39,6 +41,7 @@ WRITE_TOOLS = {
     "commit_refund": tools.commit_refund,
     "create_quote": tools.create_quote,
     "create_purchase_proposal": tools.create_purchase_proposal,
+    "create_restock_proposals": tools.create_restock_proposals,
 }
 APPROVERS = {"manager-T1": "T1", "manager-T2": "T2"}  # approver id -> tenant
 APPROVAL_TTL = timedelta(minutes=30)
@@ -66,8 +69,8 @@ def check_tenant(request: Request, record_tenant: str | None) -> str | None:
 
 
 def needs_approval(step: PlanStep, action: dict) -> bool:
-    """Approval policy section 2 + quote policy section 4."""
-    if step.action in ("commit_refund", "create_purchase_proposal"):
+    """Approval policy  + quote policy + Restock Plan """
+    if step.action in ("commit_refund", "create_purchase_proposal","create_restock_proposals"):
         return True
     if step.action == "create_quote":
         return bool(action.get("discount_needs_approval"))
@@ -146,11 +149,11 @@ def guarded_write(engine: Engine, request: Request, step: PlanStep, action: dict
             return {"success": True,"idempotency_key": key,"recovered": True,"duplicate": True,**done}
 
     try:
+        if fault == "lost_write":
+            raise TimeoutError("write timed out before commit (injected lost_write)")
         result = attempt()
         if fault == "timeout_after_commit":
             raise TimeoutError("write response lost after commit (injected fault)")
-        if fault == "lost_write":
-            raise TimeoutError("write timed out before commit (injected lost_write)")
         return {**result, "idempotency_key": key, "recovered": False}
     except TimeoutError:
         with Session(engine) as s:  # reconcile before any replay
@@ -192,10 +195,32 @@ def verify_write(engine: Engine, step: PlanStep, action: dict, result: dict) -> 
             checks["stock_reserved"] = bool(quote) and s.scalar(
                 select(func.count()).select_from(Reservation)
                 .where(Reservation.quote_id == quote.quote_id, Reservation.status == "held")) == 1
-        elif step.action == "create_purchase_proposal":
-            proposal = s.get(PurchaseProposal, ref)
-            checks["proposal_recorded"] = proposal is not None
-            checks["quantity_matches"] = bool(proposal) and proposal.quantity == action["quantity"]
+        elif step.action in ("create_purchase_proposal", "create_restock_proposals"):
+            if "lines" in action:
+                lines = action.get("lines") or []
+                approved_lines = [l for l in lines if l.get("status", "approved") == "approved"]
+                expected_count = len(approved_lines)
+                expected_total = tools.money(action.get("total_cost", 0))
+                spend_limit = tools.money(action.get("spend_limit", 0))
+                tenant_id = action.get("tenant_id")
+
+                query = select(PurchaseProposal)
+                if tenant_id is not None:
+                    query = query.where(PurchaseProposal.tenant_id == tenant_id)
+                proposals = list(s.scalars(query).all())
+
+                actual_count = len(proposals)
+                actual_total = tools.money(
+                    sum((tools.money(p.estimated_total) for p in proposals), tools.money(0))
+                )
+                checks["proposal_count_matches"] = actual_count == expected_count
+                checks["total_cost_matches"] = actual_total == expected_total
+                checks["within_spend_limit"] = expected_total <= spend_limit
+                checks["no_extra_proposals"] = actual_count <= expected_count
+            else:
+                proposal = s.get(PurchaseProposal, ref)
+                checks["proposal_recorded"] = proposal is not None
+                checks["quantity_matches"] = (bool(proposal) and proposal.quantity == action.get("quantity"))
     return Verification(passed=all(checks.values()),
                         passed_predicates=[k for k, ok in checks.items() if ok],
                         failed_predicates=[k for k, ok in checks.items() if not ok])
