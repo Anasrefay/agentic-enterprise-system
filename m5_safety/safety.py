@@ -43,9 +43,9 @@ WRITE_TOOLS = {
     "create_purchase_proposal": tools.create_purchase_proposal,
     "create_restock_proposals": tools.create_restock_proposals,
 }
-APPROVERS = {"manager-T1": "T1", "manager-T2": "T2"}  # approver id -> tenant
+APPROVERS = {"manager-T1": "T1", "manager-T2": "T2"}
 APPROVAL_TTL = timedelta(minutes=30)
-
+BATCH_PLAN_ACTIONS = {"create_restock_proposals"}
 
 # ------------------------------------------------------------ checks
 def assess_risk(step: PlanStep) -> str:
@@ -68,9 +68,14 @@ def check_tenant(request: Request, record_tenant: str | None) -> str | None:
     return None
 
 
+def plan_action_hash(action: dict) -> str:
+    """Canonical hash for a single action or an entire batch restock plan."""
+    return tools.action_hash(action)
+
+
 def needs_approval(step: PlanStep, action: dict) -> bool:
-    """Approval policy  + quote policy + Restock Plan """
-    if step.action in ("commit_refund", "create_purchase_proposal","create_restock_proposals"):
+    """Approve once per action/plan; restock batches require one exact plan approval."""
+    if step.action in ("commit_refund", "create_purchase_proposal", "create_restock_proposals"):
         return True
     if step.action == "create_quote":
         return bool(action.get("discount_needs_approval"))
@@ -79,30 +84,40 @@ def needs_approval(step: PlanStep, action: dict) -> bool:
 
 # ------------------------------------------------------------ approvals
 def approval_request(step: PlanStep, action: dict) -> dict:
-    """What the human approver is shown (the exact action + its hash)."""
-    return {"step_id": step.step_id, "action": step.action, "details": action,
-            "action_hash": tools.action_hash(action), "policy_version": POLICY_VERSION}
+    digest = plan_action_hash(action) if step.action in BATCH_PLAN_ACTIONS else tools.action_hash(action)
+    return {
+        "step_id": step.step_id,
+        "action": step.action,
+        "details": action,
+        "action_hash": digest,
+        "policy_version": POLICY_VERSION,
+        "approval_scope": "plan_batch" if step.action in BATCH_PLAN_ACTIONS else "single_step",
+    }
 
 
 def record_approval(request: Request, step: PlanStep, action: dict, decision: dict) -> Approval:
-    """Turn a human decision ({"approved": bool, "approver_id": str}) into a bound Approval."""
+    digest = plan_action_hash(action) if step.action in BATCH_PLAN_ACTIONS else tools.action_hash(action)
     return Approval(
-        step_id=step.step_id, action_hash=tools.action_hash(action),
-        approved=bool(decision.get("approved")), approver_id=str(decision.get("approver_id", "")),
-        tenant_id=request.tenant_id, policy_version=POLICY_VERSION,
+        step_id=step.step_id,
+        action_hash=digest,
+        approved=bool(decision.get("approved")),
+        approver_id=str(decision.get("approver_id", "")),
+        tenant_id=request.tenant_id,
+        policy_version=POLICY_VERSION,
         expires_at=datetime.now(timezone.utc) + APPROVAL_TTL,
     )
 
 
 def validate_approval(approval: Approval | None, request: Request, step: PlanStep,
-                      action: dict) -> str | None:
+                      action: dict,expected_hash: str | None = None) -> str | None:
     """None if this approval allows exactly this action now, else the reason."""
     if approval is None:
         return "no approval recorded"
     if not approval.approved:
         return f"approval refused by {approval.approver_id or 'approver'}"
-    if approval.step_id != step.step_id or approval.action_hash != tools.action_hash(action):
-        return "approval does not match this exact action (amount, items or version changed)"
+    target_hash = expected_hash or (plan_action_hash(action) if step.action in BATCH_PLAN_ACTIONS else tools.action_hash(action))
+    if approval.step_id != step.step_id or approval.action_hash != target_hash:
+        return "approval does not match this exact action or plan (lines, amounts, or version changed)"
     if APPROVERS.get(approval.approver_id) != request.tenant_id:
         return f"'{approval.approver_id}' is not an approver for tenant {request.tenant_id}"
     if approval.approver_id == request.actor_id:
@@ -168,33 +183,31 @@ def guarded_write(engine: Engine, request: Request, step: PlanStep, action: dict
 
 # ------------------------------------------------------------ verification
 def verify_write(engine: Engine, step: PlanStep, action: dict, result: dict) -> Verification:
-    """Check the database really contains the expected effect (postconditions)."""
     checks: dict[str, bool] = {}
-    ref = result.get("result_ref") or result.get("refund_id") or result.get("quote_id") \
-        or result.get("proposal_id")
+    ref = (result.get("result_ref")or result.get("refund_id")or result.get("quote_id")or result.get("proposal_id"))
+    idem_key = result.get("idempotency_key")
+
     with Session(engine) as s:
-        ops = s.scalar(select(func.count()).select_from(Operation)
-                       .where(Operation.idempotency_key == result.get("idempotency_key")))
+        ops = s.scalar(select(func.count()).select_from(Operation).where(Operation.idempotency_key == idem_key))
         checks["exactly_one_operation"] = ops == 1
+        op_row = s.scalar(select(Operation).where(Operation.idempotency_key == idem_key))
+
         if step.action == "commit_refund":
             refund = s.get(Refund, ref)
             order = s.get(Order, action["order_id"])
             invoice = s.scalar(select(Invoice).where(Invoice.order_id == action["order_id"]))
             checks["refund_recorded"] = refund is not None
             checks["amount_matches_approval"] = bool(refund) and refund.amount == action["refund_amount"]
-            checks["order_status_updated"] = order.status in ("refunded", "partially_refunded")
-            checks["ledger_entry_written"] = bool(refund) and s.scalar(
-                select(func.count()).select_from(LedgerEntry)
-                .where(LedgerEntry.operation_id == refund.operation_id)) == 1
-            checks["invoice_reconciled"] = tools.money(invoice.refunded_amount) >= tools.money(
-                action["refund_amount"])
+            checks["order_status_updated"] = bool(order) and order.status in ("refunded", "partially_refunded")
+            checks["ledger_entry_written"] = bool(refund) and s.scalar(select(func.count()).select_from(LedgerEntry).where(LedgerEntry.operation_id == refund.operation_id)) == 1
+            checks["invoice_reconciled"] = (bool(invoice)and tools.money(invoice.refunded_amount) >= tools.money(action["refund_amount"]))
+
         elif step.action == "create_quote":
             quote = s.get(Quote, ref)
             checks["quote_active"] = quote is not None and quote.status == "active"
             checks["total_matches_code"] = bool(quote) and quote.total_amount == action["total_amount"]
-            checks["stock_reserved"] = bool(quote) and s.scalar(
-                select(func.count()).select_from(Reservation)
-                .where(Reservation.quote_id == quote.quote_id, Reservation.status == "held")) == 1
+            checks["stock_reserved"] = bool(quote) and s.scalar(select(func.count()).select_from(Reservation).where(Reservation.quote_id == quote.quote_id,Reservation.status == "held",)) == 1
+
         elif step.action in ("create_purchase_proposal", "create_restock_proposals"):
             if "lines" in action:
                 lines = action.get("lines") or []
@@ -203,24 +216,31 @@ def verify_write(engine: Engine, step: PlanStep, action: dict, result: dict) -> 
                 expected_total = tools.money(action.get("total_cost", 0))
                 spend_limit = tools.money(action.get("spend_limit", 0))
                 tenant_id = action.get("tenant_id")
-
+                proposal_ids = result.get("proposal_ids")
                 query = select(PurchaseProposal)
-                if tenant_id is not None:
+                if proposal_ids:
+                    query = query.where(PurchaseProposal.proposal_id.in_(proposal_ids))
+                elif op_row is not None and hasattr(PurchaseProposal, "operation_id"):
+                    query = query.where(PurchaseProposal.operation_id == op_row.operation_id)
+                elif tenant_id is not None:
                     query = query.where(PurchaseProposal.tenant_id == tenant_id)
-                proposals = list(s.scalars(query).all())
 
+                proposals = list(s.scalars(query).all())
                 actual_count = len(proposals)
                 actual_total = tools.money(
                     sum((tools.money(p.estimated_total) for p in proposals), tools.money(0))
                 )
                 checks["proposal_count_matches"] = actual_count == expected_count
                 checks["total_cost_matches"] = actual_total == expected_total
-                checks["within_spend_limit"] = expected_total <= spend_limit
+                checks["within_spend_limit"] = (expected_total <= spend_limit and actual_total <= spend_limit)
                 checks["no_extra_proposals"] = actual_count <= expected_count
             else:
                 proposal = s.get(PurchaseProposal, ref)
                 checks["proposal_recorded"] = proposal is not None
                 checks["quantity_matches"] = (bool(proposal) and proposal.quantity == action.get("quantity"))
-    return Verification(passed=all(checks.values()),
-                        passed_predicates=[k for k, ok in checks.items() if ok],
-                        failed_predicates=[k for k, ok in checks.items() if not ok])
+    return Verification(
+        passed=all(checks.values()),
+        passed_predicates=[k for k, ok in checks.items() if ok],
+        failed_predicates=[k for k, ok in checks.items() if not ok],
+    )
+
