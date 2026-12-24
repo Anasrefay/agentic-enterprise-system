@@ -3,7 +3,7 @@
 Rules for every tool:
   * Money is computed here with Decimal. An LLM never computes a total.
   * Read tools never change the database.
-  * Write tools (commit_refund, create_quote, create_purchase_proposal) are
+  * Write tools (commit_refund, create_quote, create_purchase_proposal, create_restock_proposals) are
     never called directly by an agent. They are called only through
     M5 `safety.guarded_write`, which checks approval and handles recovery.
   * Write tools are idempotent: the same idempotency key never creates a
@@ -13,7 +13,7 @@ Rules for every tool:
 import hashlib
 import json
 from datetime import date, datetime, timezone
-from decimal import Decimal
+from decimal import Decimal , ROUND_CEILING
 from uuid import uuid4
 
 from sqlalchemy import func, select
@@ -284,3 +284,239 @@ def create_purchase_proposal(s: Session, action: dict, idempotency_key: str) -> 
                            estimated_total=action["estimated_total"], status="approved"))
     s.flush()
     return {"success": True, "proposal_id": proposal_id}
+
+
+def check_stock_levels(s: Session, tenant_id: str) -> list[dict]:
+    rows = s.execute( select(Inventory, Product)
+        .join(Product, Product.product_id == Inventory.product_id)
+        .where(Inventory.tenant_id == tenant_id)
+        .order_by(Inventory.product_id)
+    ).all()
+
+    return [
+        {
+            "tenant_id": tenant_id,
+            "product_id": product.product_id,
+            "product_name": product.name,
+            "on_hand": inventory.on_hand,
+            "reserved": inventory.reserved,
+            "available": inventory.on_hand - inventory.reserved,
+            "supplier_cost": str(money(product.supplier_cost)),
+        }
+        for inventory, product in rows
+    ]
+
+
+def get_sales_rates(s: Session, tenant_id: str, days: int = 30) -> list[dict]:
+    since = date.fromordinal(SANDBOX_TODAY.toordinal() - days)
+    rows = s.execute(select(OrderItem.product_id, func.coalesce(func.sum(OrderItem.quantity), 0))
+        .join(Order, Order.order_id == OrderItem.order_id)
+        .where(
+            Order.tenant_id == tenant_id,
+            Order.ordered_at >= since,
+            Order.status.in_(("delivered", "refunded")),
+        )
+        .group_by(OrderItem.product_id)
+        .order_by(OrderItem.product_id)
+    ).all()
+
+    units_by_product = {product_id: int(units) for product_id, units in rows}
+
+    products = s.scalars(select(Inventory.product_id)
+        .where(Inventory.tenant_id == tenant_id)
+        .order_by(Inventory.product_id)
+    ).all()
+
+    return [
+        {
+            "tenant_id": tenant_id,
+            "product_id": product_id,
+            "units_sold_last_30_days": units_by_product.get(product_id, 0),
+            "daily_rate": str(
+                (Decimal(units_by_product.get(product_id, 0)) / Decimal(days))
+                .quantize(Decimal("0.000001"))
+            ),
+        }
+        for product_id in products
+    ]
+
+
+def build_restock_plan(s: Session, tenant_id: str) -> dict:
+    stock_rows = check_stock_levels(s, tenant_id)
+    sales_rows = get_sales_rates(s, tenant_id)
+
+    sales_by_product = {row["product_id"]: row for row in sales_rows}
+
+    reorder_point = int(rule(s, "reorder_point"))
+    reorder_target = int(rule(s, "reorder_target"))
+    coverage_days = int(rule(s, "coverage_days"))
+    spend_limit = money(rule(s, "purchase_spend_limit"))
+
+    candidates = []
+
+    for stock in stock_rows:
+        product_id = stock["product_id"]
+        available = stock["available"]
+        sales = sales_by_product[product_id]
+        units_sold = sales["units_sold_last_30_days"]
+
+        daily_rate = Decimal(units_sold) / Decimal(30)
+        days_left = (
+            Decimal(available) / daily_rate
+            if daily_rate > 0 else None
+        )
+
+        needs_restock = (
+            available <= reorder_point
+            or (days_left is not None and days_left < coverage_days)
+        )
+
+        if not needs_restock:
+            continue
+
+        coverage_demand = int(
+            (daily_rate * Decimal(coverage_days)).to_integral_value(
+                rounding=ROUND_CEILING
+            )
+        )
+        order_qty = max(reorder_target, coverage_demand) - available
+
+        if order_qty <= 0:
+            continue
+
+        estimated_total = money(Decimal(stock["supplier_cost"]) * order_qty)
+
+        candidates.append({
+            **stock,
+            "units_sold_last_30_days": units_sold,
+            "daily_rate": str(daily_rate.quantize(Decimal("0.000001"))),
+            "days_left": (
+                str(days_left.quantize(Decimal("0.01")))
+                if days_left is not None else None
+            ),
+            "coverage_days": coverage_days,
+            "quantity": order_qty,
+            "estimated_total": str(estimated_total),
+        })
+
+    candidates.sort(
+        key=lambda line: (
+            Decimal(line["days_left"])
+            if line["days_left"] is not None else Decimal("Infinity"),
+            line["product_id"],
+        )
+    )
+
+    running_total = Decimal("0.00")
+    for line in candidates:
+        line_cost = money(line["estimated_total"])
+        if running_total + line_cost <= spend_limit:
+            line["status"] = "approved"
+            running_total = money(running_total + line_cost)
+        else:
+            line["status"] = "deferred"
+
+    return {
+        "tenant_id": tenant_id,
+        "coverage_days": coverage_days,
+        "reorder_point": reorder_point,
+        "reorder_target": reorder_target,
+        "spend_limit": str(spend_limit),
+        "estimated_total": str(money(running_total)),
+        "lines": candidates,
+    }
+
+
+def create_restock_proposals(  s: Session, action: dict, idempotency_key: str) -> dict:
+    hash_ = action_hash(action)
+
+    if (done := _existing(s, idempotency_key, hash_)) is not None:
+        return done
+
+    tenant_id = action["tenant_id"]
+    lines = action["lines"]
+
+    approved_lines = [
+        line for line in lines if line["status"] == "approved"
+    ]
+
+    if not approved_lines:
+        return {
+            "success": False,
+            "reason_code": "no_approved_lines",
+            "reason": "The restock plan has no approved lines.",
+        }
+
+    spend_limit = money(rule(s, "purchase_spend_limit"))
+    total = Decimal("0.00")
+
+    for line in approved_lines:
+        if line["quantity"] <= 0:
+            return {
+                "success": False,
+                "reason_code": "invalid_quantity",
+                "reason": "Every approved line must have a positive quantity.",
+            }
+
+        product = s.get(Product, line["product_id"])
+        if product is None:
+            return {
+                "success": False,
+                "reason_code": "unknown_product",
+                "reason": f"Unknown product: {line['product_id']}",
+            }
+
+        expected_total = money(
+            Decimal(product.supplier_cost) * line["quantity"]
+        )
+        if expected_total != money(line["estimated_total"]):
+            return {
+                "success": False,
+                "reason_code": "total_mismatch",
+                "reason": f"Estimated total does not match {line['product_id']}.",
+            }
+
+        total += expected_total
+
+    total = money(total)
+    if total > spend_limit:
+        return {
+            "success": False,
+            "reason_code": "spend_limit_exceeded",
+            "reason": "Approved lines exceed the purchase spend limit.",
+        }
+
+    operation_id = f"OP-{uuid4().hex[:8]}"
+    proposal_ids = [f"PO-{uuid4().hex[:8]}" for _ in approved_lines]
+
+    s.add(Operation(
+        operation_id=operation_id,
+        type="purchase_proposal",
+        tenant_id=tenant_id,
+        idempotency_key=idempotency_key,
+        action_hash=hash_,
+        status="committed",
+        result_ref=json.dumps(proposal_ids),
+        created_at=datetime.now(timezone.utc),
+    ))
+    s.flush()
+
+    for proposal_id, line in zip(proposal_ids, approved_lines):
+        s.add(PurchaseProposal(
+            proposal_id=proposal_id,
+            tenant_id=tenant_id,
+            product_id=line["product_id"],
+            quantity=line["quantity"],
+            estimated_total=line["estimated_total"],
+            status="approved",
+        ))
+
+    s.flush()
+
+    return {
+        "success": True,
+        "operation_id": operation_id,
+        "proposal_ids": proposal_ids,
+        "proposal_count": len(proposal_ids),
+        "estimated_total": str(total),
+    }

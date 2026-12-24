@@ -2,11 +2,13 @@
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from decimal import Decimal
 
 from m4_business import tools
 from m4_business.database import (
     Refund, RefundItem, OrderItem, Product, Order,
-    Invoice, BusinessRule, Inventory, new_sandbox
+    Invoice, BusinessRule, Inventory, new_sandbox,
+     Operation, PurchaseProposal
 )
 
 
@@ -151,3 +153,93 @@ def test_slow_selling_product_has_inventory(s):
 
     assert inventory is not None
     assert inventory.on_hand > 0
+
+
+def test_check_stock_levels(s):
+    stock = tools.check_stock_levels(s, "T1")
+
+    assert len(stock) == 8
+
+    p3 = next(row for row in stock if row["product_id"] == "P-3")
+
+    assert p3["on_hand"] == 2
+    assert p3["reserved"] == 0
+    assert p3["available"] == 2
+    assert p3["supplier_cost"] == "90.00"
+
+
+def test_get_sales_rates(s):
+    sales = tools.get_sales_rates(s, "T1")
+
+    p1 = next(row for row in sales if row["product_id"] == "P-1")
+    p3 = next(row for row in sales if row["product_id"] == "P-3")
+    p8 = next(row for row in sales if row["product_id"] == "P-8")
+
+    assert p1["units_sold_last_30_days"] == 3
+    assert p1["daily_rate"] ==  "0.100000"
+
+    assert p3["units_sold_last_30_days"] == 2
+    assert p3["daily_rate"] == "0.066667"
+
+    assert p8["units_sold_last_30_days"] == 0
+    assert p8["daily_rate"] == "0.000000"
+
+
+def test_build_restock_plan(s):
+    plan = tools.build_restock_plan(s, "T1")
+
+    lines = plan["lines"]
+
+    p4 = next(line for line in lines if line["product_id"] == "P-4")
+    p3 = next(line for line in lines if line["product_id"] == "P-3")
+
+    assert p4["days_left"] == "0.00"
+    assert p4["quantity"] == 10
+    assert p4["estimated_total"] == "3000.00"
+
+    assert p3["days_left"] == "30.00"
+    assert p3["quantity"] == 8
+    assert p3["estimated_total"] == "720.00"
+
+    assert lines.index(p4) < lines.index(p3)
+
+    assert p4["status"] == "approved"
+    assert p3["status"] == "approved"
+    assert Decimal(plan["estimated_total"]) <= Decimal(plan["spend_limit"])
+
+
+def test_create_restock_proposals_is_idempotent(s):
+    action = {
+        "tenant_id": "T1",
+        "lines": [
+            {
+                "product_id": "P-1",
+                "quantity": 2,
+                "estimated_total": "300.00",
+                "status": "approved",
+            },
+            {
+                "product_id": "P-2",
+                "quantity": 1,
+                "estimated_total": "600.00",
+                "status": "approved",
+            },
+        ],
+    }
+
+    first = tools.create_restock_proposals(s, action, "restock-key-1")
+    second = tools.create_restock_proposals(s, action, "restock-key-1")
+
+    assert first["success"]
+    assert first["proposal_count"] == 2
+    assert second["success"]
+    assert second["replayed"]
+
+    assert s.scalar(
+        select(func.count()).select_from(PurchaseProposal)
+    ) == 2
+
+    assert s.scalar(
+        select(func.count()).select_from(Operation)
+        .where(Operation.idempotency_key == "restock-key-1")
+    ) == 1
