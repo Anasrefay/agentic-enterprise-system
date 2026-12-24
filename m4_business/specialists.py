@@ -172,6 +172,47 @@ def summarize_purchase(ctx: Context) -> Work:
                                    f"30 days, so {qty} units were ordered to reach the target."}))
 
 
+def prepare_restock_plan(ctx: Context) -> Work:
+    tenant_id = ctx.request.tenant_id
+    plan = tools.build_restock_plan(ctx.session, tenant_id)
+    lines = plan.get("lines", [])
+    approved_lines = [line for line in lines if line.get("status") == "approved"]
+    deferred_lines = [line for line in lines if line.get("status") == "deferred"]
+    _, evidence_ids = _evidence(ctx, "coverage_days deferred lines restock plan", k=1)
+
+    facts = [
+        Fact(key="plan.total_cost", value=plan["estimated_total"], source="restock_plan"),
+        Fact(key="plan.spend_limit", value=plan["spend_limit"], source="restock_plan"),
+        Fact(key="plan.coverage_days", value=plan["coverage_days"], source="restock_plan"),
+        Fact(key="plan.approved_lines", value=len(approved_lines), source="restock_plan"),
+        Fact(key="plan.deferred_lines", value=len(deferred_lines), source="restock_plan"),
+    ]
+
+    write_action = None
+    if approved_lines:
+        write_action = {
+            "tenant_id": tenant_id,
+            "spend_limit": plan["spend_limit"],
+            "estimated_total": plan["estimated_total"],
+            "lines": [
+                {
+                    "product_id": line["product_id"],
+                    "quantity": line["quantity"],
+                    "estimated_total": line["estimated_total"],
+                }
+                for line in approved_lines
+            ],
+        }
+
+    return Work(
+        output=plan,
+        facts=facts,
+        evidence_ids=evidence_ids,
+        tenant_id=tenant_id,
+        write_action=write_action,
+    )
+
+
 # ================================================================ finance
 def prepare_refund(ctx: Context) -> Work:
     prep = tools.prepare_refund(ctx.session, ctx.entities["order_id"])
@@ -180,7 +221,7 @@ def prepare_refund(ctx: Context) -> Work:
     found, ids = _evidence(ctx, "refund amount unit price returned quantity", k=1)
     amount, currency = prep["refund_amount"], prep["currency"]
 
-    def check(out: dict) -> str | None:  # the LLM must copy the code-computed amount exactly
+    def check(out: dict) -> str | None:
         try:
             same_amount = Decimal(str(out["amount"]).replace(",", "")) == Decimal(amount)
         except InvalidOperation:
@@ -268,7 +309,7 @@ def create_quote(ctx: Context) -> Work:
 ACTIONS: dict[str, Callable[[Context], Work]] = {
     f.__name__: f for f in (
         answer_policy_question, resolve_order, reply_to_customer, check_refund_eligibility,
-        check_stock, check_shortage, create_purchase_proposal, summarize_purchase,
-        prepare_refund, commit_refund, check_discount, check_spend_limit,
-        gather_quote_details, recent_demand, create_quote)
+        check_stock, check_shortage, create_purchase_proposal, prepare_restock_plan,
+        summarize_purchase, prepare_refund, commit_refund, check_discount,
+        check_spend_limit, gather_quote_details, recent_demand, create_quote)
 }
