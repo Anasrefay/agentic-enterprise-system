@@ -191,14 +191,17 @@ def prepare_restock_plan(ctx: Context) -> Work:
     write_action = None
     if approved_lines:
         write_action = {
+            "action": "create_restock_proposals",
             "tenant_id": tenant_id,
             "spend_limit": plan["spend_limit"],
             "estimated_total": plan["estimated_total"],
+            "total_cost": plan["estimated_total"],
             "lines": [
                 {
                     "product_id": line["product_id"],
                     "quantity": line["quantity"],
                     "estimated_total": line["estimated_total"],
+                    "status": line["status"],
                 }
                 for line in approved_lines
             ],
@@ -211,7 +214,6 @@ def prepare_restock_plan(ctx: Context) -> Work:
         tenant_id=tenant_id,
         write_action=write_action,
     )
-
 
 # ================================================================ finance
 def prepare_refund(ctx: Context) -> Work:
